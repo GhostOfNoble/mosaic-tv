@@ -421,6 +421,17 @@ Source: github.com/zoga2o3-ops/Nuvio-One (GPL-3.0, live TV from NuvioPlusIPTV by
 - PARKED (Nabil, 4 Dec 22:15: no use for it) (M) Player: ClearKey DRM streams from addon keys (895209966, c32f495ea).
 - (M) Calendar: month view, premiere badges, many follow fixes (6f35be29a and others). Our Calendar is Echo's; compare before porting.
 
+### From upstream: NuvioTV 1.2.0-beta.7 (seen 16 Dec 18:48; 167 commits since beta.6)
+- (S) Player: retry HTTPS 426 errors over HTTP/2, fail fast when permanent (6a6346ab5). Could help some stream links.
+- (S) Player: keep the resolved redirect URL across range requests, fewer stalls on seeks (23cca335e).
+- (S) Play next: prefer the addon used for the previous episode (30679a2f2, b8dee2d9c, 10f645cc6).
+- (S) Player: skip button stays on screen when system animations are off (d2d2f115f).
+- (M) Launch: launch animation drawn on its own thread and surface, so it doesn't stutter while the app loads (f72856cac, 961c35bdb, c919d2de4). Relevant to our Portal intro; compare first.
+- (M) Profiles: many profile-switch and profile-delete race fixes (8e4072d09, 4b8e1af2f and others). Worth it if profile switching misbehaves.
+- (M) Library: statuses (watching/plan to watch etc.) synced and filterable (b8e04f28c, 4e62bf5ac). Design call; our Library is a Watchlist.
+- (S) Torrent engine 0.1.8 -> 0.1.9 (bf0a516a9, f9314f664).
+- Not for Noble: audio/subtitle auto-sync work, Simkl, translations.
+
 ### From upstream: NuvioTV 1.2.0-beta.6 (seen 9 Dec 18:47; 186 commits since beta.5)
 - (S) Player: TrueHD audio no longer crashes on armeabi-v7a (Mum's Fire Stick build) (ceb66b369).
 - (S) Player: non-ASCII headers no longer crash the Blu-ray probe; bad auto-play exclusion regex no longer crashes (9a027ee3f, b7c9c8b84).
