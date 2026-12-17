@@ -421,6 +421,11 @@ Source: github.com/zoga2o3-ops/Nuvio-One (GPL-3.0, live TV from NuvioPlusIPTV by
 - PARKED (Nabil, 4 Dec 22:15: no use for it) (M) Player: ClearKey DRM streams from addon keys (895209966, c32f495ea).
 - (M) Calendar: month view, premiere badges, many follow fixes (6f35be29a and others). Our Calendar is Echo's; compare before porting.
 
+### From upstream: NuvioTV 1.2.0-beta.8 (seen 17 Dec 18:48; 12 commits since beta.7)
+- (S) Launch animation: falls back to drawing in the window on older/weaker GPUs (Android 9 and older), follow-up to beta.7's separate-surface launch animation (32defcb0c, c96b3cbe8). Only relevant if we port the beta.7 launch change; matters for Mum's Fire Stick.
+- (S) MDBList: paused/resumed progress kept at any percentage, completion threshold sent with scrobbles (da8dc1bc6, 28513839e, f343c42b3).
+- Not for Noble: calendar library-status filter, translations.
+
 ### From upstream: NuvioTV 1.2.0-beta.7 (seen 16 Dec 18:48; 167 commits since beta.6)
 - (S) Player: retry HTTPS 426 errors over HTTP/2, fail fast when permanent (6a6346ab5). Could help some stream links.
 - (S) Player: keep the resolved redirect URL across range requests, fewer stalls on seeks (23cca335e).
