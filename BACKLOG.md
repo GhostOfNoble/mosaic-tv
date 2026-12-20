@@ -421,6 +421,17 @@ Source: github.com/zoga2o3-ops/Nuvio-One (GPL-3.0, live TV from NuvioPlusIPTV by
 - PARKED (Nabil, 4 Dec 22:15: no use for it) (M) Player: ClearKey DRM streams from addon keys (895209966, c32f495ea).
 - (M) Calendar: month view, premiere badges, many follow fixes (6f35be29a and others). Our Calendar is Echo's; compare before porting.
 
+### From upstream: NuvioTV 1.2.0-beta.9 (seen 20 Dec 18:48; 62 commits since beta.8)
+- (S-M) Details speed: fewer redraws on episode focus and row scroll, cached episode scrim, loading skeleton only for uncached titles (dbba9bea3, dff56b893, 91d7a61b7, 831449cc2, 3273553ef). Our details page is our own; compare before porting.
+- (S) Back from the player lands straight on the episode row (b4995a0fc, 8eef3afd6, 4d028bf4d).
+- (S) Home: row focus comes back to the last focused card; Continue Watching card keeps focus when it moves to the front (6e29d7827, 55b7044ce).
+- (S) Home: hide catalogs whose required options can't be met (432f9ff00).
+- (S) Startup: defer storage setup and skip identical backups (6c1b2c35a).
+- (S) Player: subtitle/timeline updates isolated so the player redraws less (9827eb37a).
+- (S) Plugins: prune orphaned scrapers; disabled repos stay off on refresh (3b52ba683).
+- (S) Stream cards use the theme focus ring (0584399e8). We already do gold focus; check the source list.
+- Not for Noble: MDBList v2 scrobble endpoints (only if we use MDBList scrobbling), RTL fixes, subtitle auto-sync, translations.
+
 ### From upstream: NuvioTV 1.2.0-beta.8 (seen 17 Dec 18:48; 12 commits since beta.7)
 - (S) Launch animation: falls back to drawing in the window on older/weaker GPUs (Android 9 and older), follow-up to beta.7's separate-surface launch animation (32defcb0c, c96b3cbe8). Only relevant if we port the beta.7 launch change; matters for Mum's Fire Stick.
 - (S) MDBList: paused/resumed progress kept at any percentage, completion threshold sent with scrobbles (da8dc1bc6, 28513839e, f343c42b3).
