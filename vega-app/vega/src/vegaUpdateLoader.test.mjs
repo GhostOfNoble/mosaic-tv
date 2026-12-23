@@ -39,8 +39,9 @@ async function makePackage({
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", buffer));
   const digest = "sha256:" + Buffer.from(hash).toString("hex");
-  const name = `NuvioTV-Vega-UI-${tag}-${shell}.zip`;
-  const url = "https://github.com/NuvioMedia/NuvioTVSmart/releases/download/" + tag + "/" + name;
+  const name = `Mosaic-Vega-UI-${tag}-${shell}.zip`;
+  const url =
+    "https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/" + tag + "/" + name;
   const asset = {
     name,
     digest,
@@ -64,14 +65,14 @@ async function makePackage({
 }
 
 function vpkgAsset(tag) {
-  const name = `NuvioTV-Vega-armv7-${tag}.vpkg`;
+  const name = "Mosaic-Vega-armv7.vpkg";
   return {
     name,
     digest: "sha256:" + "1".repeat(64),
     size: 123,
     state: "uploaded",
     browser_download_url:
-      `https://github.com/NuvioMedia/NuvioTVSmart/releases/download/${tag}/` + name
+      `https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/${tag}/` + name
   };
 }
 

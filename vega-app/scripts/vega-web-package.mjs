@@ -89,12 +89,12 @@ await writeFile(
 const output = new URL("vega/build/", root);
 await mkdir(output, { recursive: true });
 for (const name of await readdir(output))
-  if (/^NuvioTV-Vega-UI-.*\.zip$/.test(name)) await rm(new URL(name, output));
+  if (/^Mosaic-Vega-UI-.*\.zip$/.test(name)) await rm(new URL(name, output));
 const bytes = await zip.generateAsync({
   type: "nodebuffer",
   compression: "DEFLATE",
   compressionOptions: { level: 6 }
 });
 if (bytes.length > 12 * 1024 * 1024) throw Error("Vega UI archive exceeds update size limit");
-await writeFile(new URL("NuvioTV-Vega-UI-" + version + "-" + shell + ".zip", output), bytes);
+await writeFile(new URL("Mosaic-Vega-UI-" + version + "-" + shell + ".zip", output), bytes);
 console.log("Vega web assets", version, shell, bytes.length);

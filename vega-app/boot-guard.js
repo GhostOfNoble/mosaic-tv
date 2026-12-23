@@ -126,6 +126,10 @@
   }
 
   function readLaunchMode() {
+    // Mosaic on Vega shows its wordmark while loading; the launch films here are Nuvio's.
+    if (window.__NUVIO_PLATFORM__ === "vega") {
+      return "plain";
+    }
     try {
       var storage = window.localStorage;
       if (storage.getItem("startupSplashEnabled") === "false") {

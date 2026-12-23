@@ -1,6 +1,10 @@
 import { withRequestTimeout } from "../network/requestTimeout.js";
 
-const LATEST_RELEASE_URL = "https://api.github.com/repos/NuvioMedia/NuvioTVSmart/releases/latest";
+export const LATEST_RELEASE_URL =
+  "https://api.github.com/repos/GhostOfNoble/nuvio-echo-noble/releases/latest";
+export const RELEASE_DOWNLOAD_BASE =
+  "https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/";
+export const VEGA_PACKAGE_NAME = "Mosaic-Vega-armv7.vpkg";
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_RETRY_DELAY_MS = 2000;
 const DEFAULT_MAX_ATTEMPTS = 2;
@@ -134,12 +138,20 @@ export function parseLatestRelease(release) {
   };
 }
 
+// Mosaic's Android and Vega files share one release, tagged like "v1.1.1-noble.35". The Vega app's own version is
+// 1.0.<noble build>; the real tag is kept for the download addresses.
+export function normalizeMosaicRelease(release) {
+  const tag = releaseTag(release);
+  const build = /^v?\d+(?:\.\d+)*-noble\.(\d{1,3})$/.exec(tag);
+  return build ? { ...release, tag_name: "1.0." + Number(build[1]), download_tag: tag } : release;
+}
+
 // Only advertise a sideload update once the matching device package is public.
 export function hasVegaPackage(release) {
   const tag = releaseTag(release);
   if (!/^v?\d+\.\d+\.\d+$/.test(tag) || !Array.isArray(release.assets)) return false;
-  const name = "NuvioTV-Vega-armv7-" + tag + ".vpkg";
-  const url = "https://github.com/NuvioMedia/NuvioTVSmart/releases/download/" + tag + "/" + name;
+  const name = VEGA_PACKAGE_NAME;
+  const url = RELEASE_DOWNLOAD_BASE + (release.download_tag || tag) + "/" + name;
   return release.assets.some(
     (asset) =>
       asset?.name === name &&
@@ -177,7 +189,7 @@ export async function getLatestAppUpdate({
         throw error;
       }
 
-      const payload = await response.json();
+      const payload = normalizeMosaicRelease(await response.json());
       if (platform === "vega" && !hasVegaPackage(payload)) return null;
       const release = parseLatestRelease(payload);
       if (!release || !isRemoteAppVersionNewer(release.tag, currentVersion)) {

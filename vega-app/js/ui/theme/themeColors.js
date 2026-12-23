@@ -63,6 +63,23 @@ function customThemePalette(value) {
 }
 
 const palettes = {
+  // Mosaic's default theme, Majorelle: the colours of MosaicVariant.MAJORELLE in the Android app.
+  MOSAIC: {
+    "--bg-color": "#0a1432",
+    "--bg-elevated": "#0e1531",
+    "--card-bg": "#17224c",
+    // Focus rings and selected icons here use the secondary colour, so it is Mosaic's gold.
+    "--secondary-color": "#e8b54e",
+    "--secondary-variant": "#c98e1a",
+    "--on-secondary": "#111111",
+    "--text-color": "#ffffff",
+    "--text-secondary": "#b3b3b3",
+    "--text-tertiary": "#8c94aa",
+    "--border-color": "#24305c",
+    "--focus-color": "#e8b54e",
+    "--focus-bg": "#1c2a5e",
+    "--accent-gradient": "linear-gradient(90deg, #c98e1a 0%, #e8b54e 50%, #ffd887 100%)"
+  },
   GOLD: {
     "--bg-color": "#0f0e0b",
     "--bg-elevated": "#1d1a14",
@@ -240,14 +257,14 @@ const palettes = {
 };
 
 export const ThemeColors = {
-  dark: palettes.WHITE,
+  dark: palettes.MOSAIC,
   palettes,
 
-  getPalette(themeName = "WHITE", customColors = null) {
-    const normalizedThemeName = String(themeName || "WHITE").toUpperCase();
+  getPalette(themeName = "MOSAIC", customColors = null) {
+    const normalizedThemeName = String(themeName || "MOSAIC").toUpperCase();
     if (normalizedThemeName === "CUSTOM") {
       return customThemePalette(customColors || resolveCustomThemeColors(null, false));
     }
-    return palettes[normalizedThemeName] || palettes.WHITE;
+    return palettes[normalizedThemeName] || palettes.MOSAIC;
   }
 };

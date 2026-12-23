@@ -2,7 +2,6 @@ import * as internals from "./settingsScreenContext.js";
 import { CalendarRepository } from "../../../data/repository/calendarRepository.js";
 import { NO_NEXT_UP_SEEDS_STORAGE_KEY, OLDER_NEXT_UP_CHECKS_STORAGE_KEY } from "../home/continueWatchingStability.js";
 import { continueWatchingEnrichmentCacheKey } from "../home/homeScreenHelpers-09-normalize-continue-watching-item.js";
-import { APP_ICON_OPTIONS, getAppIconOption, setAppIconOption } from "../../../data/local/appIconSettings.js";
 import { queueProfileSettingsCloudSync } from "../../../data/local/profileScopedStore.js";
 import { renderAmbientSection } from "./settingsAmbientSection.js";
 import { DeviceLocalPlayerPreferences } from "../../../data/local/deviceLocalPlayerPreferences.js";
@@ -571,26 +570,6 @@ export function createSettingsScreenMethods05() {
         ThemeStore.set({ amoledSurfacesMode: !ThemeStore.get().amoledSurfacesMode });
         ThemeManager.apply({ enforceAccess: true, access: model?.memberAccess });
       });
-      this.actionMap.set("appearance:appIcon", () => {
-        this.openOptionDialog({
-          title: t("appearance_app_icon_picker_title", {}, "Choose App Icon & Banner"),
-          message: t("appearance_app_icon_picker_subtitle", {}, "Each style includes a matching square icon and TV banner"),
-          options: APP_ICON_OPTIONS.map((option) => ({
-            ...option,
-            label: option.labelFallback,
-            labelKey: option.labelKey
-          })),
-          selectedId: getAppIconOption(),
-          returnFocusKey: "appearance:appIcon",
-          dialogClassName: "settings-app-icon-dialog",
-          optionRenderer: "app-icon",
-          optionColumns: 3,
-          onSelect: (option) => {
-            setAppIconOption(option.id);
-          }
-        });
-      });
-      const selectedAppIcon = APP_ICON_OPTIONS.find((option) => option.id === getAppIconOption()) || APP_ICON_OPTIONS[0];
 
       return `
           ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "appearance"))}
@@ -647,21 +626,6 @@ export function createSettingsScreenMethods05() {
                 </button>`;
                 })
                 .join("")}
-            </div>
-          </div>
-          <div class="settings-group-card settings-appearance-group-card">
-            <div class="settings-group-heading">
-              <div class="settings-group-title">${escapeHtml(t("appearance_launcher_artwork"))}</div>
-              <div class="settings-group-subtitle">${escapeHtml(t("appearance_launcher_artwork_subtitle"))}</div>
-            </div>
-            <div class="settings-stack">
-              ${this.renderActionRow({
-                focusKey: "appearance:appIcon",
-                title: t("appearance_app_icon_and_banner"),
-                subtitle: t("appearance_app_icon_and_banner_subtitle"),
-                leadingIconSrc: selectedAppIcon.icon,
-                value: t(selectedAppIcon.labelKey, {}, selectedAppIcon.labelFallback)
-              })}
             </div>
           </div>
           <div class="settings-group-card settings-appearance-group-card">

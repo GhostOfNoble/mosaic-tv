@@ -27,5 +27,5 @@ fs.writeFileSync("manifest.toml", manifest);
 NODE
 npx react-native build-vega --build-type Release --target "$arch"
 if [[ "$arch" == armv7 ]]; then
-  cp build/armv7-release/nuvio-vega_armv7.vpkg "build/NuvioTV-Vega-armv7-$version.vpkg"
+  cp build/armv7-release/nuvio-vega_armv7.vpkg "build/Mosaic-Vega-armv7.vpkg"
 fi

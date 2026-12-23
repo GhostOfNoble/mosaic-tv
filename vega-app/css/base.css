@@ -11,6 +11,23 @@
   src: url("../assets/fonts/MaterialIcons-Regular.woff2") format("woff2");
 }
 
+/* Mosaic's fonts (SIL Open Font License 1.1, see ../FONTS.md in the repository). */
+@font-face {
+  font-family: "Jost";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/Jost-Variable.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Marcellus";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/Marcellus-Regular.ttf") format("truetype");
+}
+
 /* Same base rules Google's Material Icons stylesheet used to provide. */
 .material-icons {
   font-family: "Material Icons";
@@ -30,32 +47,32 @@
 }
 
 :root {
-  --bg-color: #0d0d0d;
-  --bg-color-rgb: 13 13 13;
-  --bg-color-rgb-legacy: 13, 13, 13;
-  --bg-elevated: #1a1a1a;
-  --bg-elevated-rgb: 26 26 26;
-  --bg-elevated-rgb-legacy: 26, 26, 26;
-  --card-bg: #222222;
-  --card-bg-rgb: 34 34 34;
-  --card-bg-rgb-legacy: 34, 34, 34;
-  --secondary-color: #f5f5f5;
-  --secondary-color-rgb: 245 245 245;
-  --secondary-color-rgb-legacy: 245, 245, 245;
-  --secondary-variant: #e0e0e0;
+  --bg-color: #0a1432;
+  --bg-color-rgb: 10 20 50;
+  --bg-color-rgb-legacy: 10, 20, 50;
+  --bg-elevated: #0e1531;
+  --bg-elevated-rgb: 14 21 49;
+  --bg-elevated-rgb-legacy: 14, 21, 49;
+  --card-bg: #17224c;
+  --card-bg-rgb: 23 34 76;
+  --card-bg-rgb-legacy: 23, 34, 76;
+  --secondary-color: #e8b54e;
+  --secondary-color-rgb: 232 181 78;
+  --secondary-color-rgb-legacy: 232, 181, 78;
+  --secondary-variant: #c98e1a;
   --on-secondary: #111111;
   --error-color: #cf6679;
   --error-bg: rgba(207, 102, 121, 0.18);
   --text-color: #ffffff;
   --text-secondary: #b3b3b3;
   --text-tertiary: #808080;
-  --focus-color: #ffffff;
-  --focus-color-rgb: 255 255 255;
-  --focus-color-rgb-legacy: 255, 255, 255;
-  --focus-bg: #303030;
-  --border-color: #333333;
-  --app-font-family: "Inter", "Segoe UI", Arial, sans-serif;
-  --app-font-variation: "wght" 400, "opsz" 14;
+  --focus-color: #e8b54e;
+  --focus-color-rgb: 232 181 78;
+  --focus-color-rgb-legacy: 232, 181, 78;
+  --focus-bg: #1c2a5e;
+  --border-color: #24305c;
+  --app-font-family: "Jost", "Segoe UI", Arial, sans-serif;
+  --app-font-variation: normal;
   --tv-safe-gutter: 32px;
   --tv-safe-gutter: clamp(28px, 3vw, 56px);
   --tv-safe-gutter-wide: 40px;
@@ -116,9 +133,7 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(30, 136, 229, 0.26), rgba(30, 136, 229, 0.08) 45%, transparent 72%),
-    linear-gradient(180deg, #1e3e5a, #14232f 42%, #121212);
+  background: radial-gradient(circle at 15% 5%, #2c50b4, #16307f 50%, #0a1640);
   transition: opacity 400ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 

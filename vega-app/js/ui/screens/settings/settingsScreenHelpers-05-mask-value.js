@@ -33,7 +33,7 @@ export function maskValue(value, fallback) {
 }
 
 export function labelForFont(fontFamily) {
-  return FONT_OPTIONS.find((item) => item.id === String(fontFamily || "").toUpperCase())?.label || "Inter";
+  return FONT_OPTIONS.find((item) => item.id === String(fontFamily || "").toUpperCase())?.label || "Jost";
 }
 
 export function labelForLanguage(language) {

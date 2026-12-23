@@ -1,11 +1,12 @@
 schema-version = 1
 
 [package]
-title = "Nuvio"
+title = "Mosaic"
 version = "0.1.0"
 # Floor so local builds pass vpt validate; pass an increasing --build-number for every Appstore upload.
 build-number = 1
-id = "com.nuvio.tv"
+id = "com.noble.nuviotv"
+icon = "@image/mosaic_icon.png"
 
 [os.version]
 min = "2.0"
@@ -14,7 +15,7 @@ target = "2.0"
 [needs]
 [components]
 [[components.interactive]]
-id = "com.nuvio.tv.main"
+id = "com.noble.nuviotv.main"
 runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeKepler_0"
 launch-type = "singleton"
 categories = ["com.amazon.category.main"]

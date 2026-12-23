@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Mosaic</string>
     <string name="type_movie">Film</string>
     <string name="type_series">Serial</string>
     <string name="home_no_addons">Niciun addon instalat. Adaugă unul pentru a începe.</string>
@@ -2360,7 +2360,7 @@
     <string name="cd_preview">Previzualizare</string>
     <string name="cd_test">Testează</string>
     <string name="cd_unlink">Dezasociază</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Mosaic</string>
     <string name="cd_trakt_logo">Logo Trakt</string>
     <string name="cd_trakt_qr">QR activare Trakt</string>
     <string name="cd_imdb">IMDb</string>
@@ -2372,7 +2372,7 @@
     <string name="cd_expand">Extinde %1$s</string>
     <string name="cd_collapse">Restrânge %1$s</string>
     <string name="cd_qr_login">Cod QR de conectare</string>
-    <string name="cd_nuvio">Nuvio</string>
+    <string name="cd_nuvio">Mosaic</string>
     <string name="debug_signin_success">Conectare reușită</string>
     <string name="debug_generate_description">Element %1$s generat pentru debug #%2$d</string>
     <string name="debug_generate_result_failed">Eșuat: %1$s</string>

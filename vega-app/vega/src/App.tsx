@@ -153,7 +153,7 @@ export function App() {
           Holding the system splash would bring the window below back to the front. */}
       <Modal visible transparent>
         {failed ? (
-          <Text style={{ color: "white" }}>Nuvio could not load.</Text>
+          <Text style={{ color: "white" }}>Mosaic could not load.</Text>
         ) : (
           <WebView
             ref={web}

@@ -23,6 +23,16 @@ await cp(
   new URL("../services/webos/runtime/dts/COPYING.LGPLv2.1", import.meta.url),
   new URL("FFmpeg-COPYING.LGPLv2.1", assets)
 );
+// Vega reads the app's icon from assets/image (see [package] in manifest.toml).
+await cp(
+  new URL("../vega/icon/mosaic_icon.png", import.meta.url),
+  new URL("image/mosaic_icon.png", assets)
+);
+// Nuvio's own icons, banners and launch films are not used by Mosaic: keep them out of its package.
+const brand = new URL("assets/brand/", assets);
+for (const name of await readdir(brand)) {
+  if (name !== "app_logo_wordmark.png") await rm(new URL(name, brand));
+}
 const syncWorker = new URL("assets/runtime/subtitle-autosync-worker.js", assets);
 const syncSource = await readFile(syncWorker, "utf8");
 await writeFile(

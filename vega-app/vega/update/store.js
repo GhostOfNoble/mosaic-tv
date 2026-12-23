@@ -1,7 +1,7 @@
 import JSZip from "jszip";
+import { RELEASE_DOWNLOAD_BASE } from "../../js/core/update/appUpdateService.js";
 
 const MAX_SIZE = 12 * 1024 * 1024;
-const REPO = "https://github.com/NuvioMedia/NuvioTVSmart/releases/download/";
 const VERSION = /^v?\d+\.\d+\.\d+$/;
 
 export function packageFor(release, shell) {
@@ -14,8 +14,8 @@ export function packageFor(release, shell) {
     !Array.isArray(release.assets)
   )
     return null;
-  const name = "NuvioTV-Vega-UI-" + tag.replace(/^v/, "") + "-" + shell + ".zip";
-  const url = REPO + tag + "/" + name;
+  const name = "Mosaic-Vega-UI-" + tag.replace(/^v/, "") + "-" + shell + ".zip";
+  const url = RELEASE_DOWNLOAD_BASE + (release.download_tag || tag) + "/" + name;
   const asset = release.assets.find(
     (item) => item?.name === name && item.browser_download_url === url
   );

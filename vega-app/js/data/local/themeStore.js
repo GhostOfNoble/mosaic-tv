@@ -5,9 +5,9 @@ const KEY = "themeSettings";
 
 const DEFAULT_THEME = {
   mode: "dark",
-  themeName: "WHITE",
-  accentColor: "#ffffff",
-  fontFamily: "INTER",
+  themeName: "MOSAIC",
+  accentColor: "#e8b54e",
+  fontFamily: "JOST",
   language: null,
   amoledMode: false,
   amoledSurfacesMode: false,
@@ -16,6 +16,7 @@ const DEFAULT_THEME = {
 };
 
 const THEME_BY_ACCENT = new Map([
+  ["#e8b54e", "MOSAIC"],
   ["#ffffff", "WHITE"],
   ["#f5f5f5", "WHITE"],
   ["#f5f8fc", "WHITE"],
@@ -41,6 +42,7 @@ const THEME_BY_ACCENT = new Map([
 ]);
 
 const ACCENT_BY_THEME = {
+  MOSAIC: "#e8b54e",
   WHITE: "#f5f5f5",
   CRIMSON: "#e53935",
   OCEAN: "#1e88e5",

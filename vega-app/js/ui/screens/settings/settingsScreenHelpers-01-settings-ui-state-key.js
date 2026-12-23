@@ -47,6 +47,7 @@ export const STILL_WATCHING_THRESHOLD_OPTIONS = [2, 3, 4, 5, 6].map((value) => (
 }));
 
 export const THEME_OPTIONS = [
+  { id: "MOSAIC", labelKey: "settings.appearance.themes.mosaic", color: "#e8b54e", onColor: "#111111" },
   {
     id: "GOLD",
     labelKey: "settings.appearance.themes.gold",
@@ -123,6 +124,7 @@ export const THEME_OPTIONS = [
 ];
 
 export const FONT_OPTIONS = [
+  { id: "JOST", label: "Jost" },
   { id: "INTER", label: "Inter" },
   { id: "DM_SANS", label: "DM Sans" },
   { id: "OPEN_SANS", label: "Open Sans" }

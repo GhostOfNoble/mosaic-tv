@@ -5,17 +5,18 @@ import {
   getLatestAppUpdateWithRetry,
   hasVegaPackage
 } from "../../js/core/update/appUpdateService.js";
+import { normalizeMosaicRelease } from "../../js/core/update/appUpdateService.js";
 import { packageFor, verifiedArchive } from "../update/store.js";
 
 const SHELL = "0123456789abcdef0123456789abcdef";
 const DIGEST = "sha256:" + "a".repeat(64);
 
 function releaseAsset(overrides = {}) {
-  const name = "NuvioTV-Vega-armv7-1.7.0.vpkg";
+  const name = "Mosaic-Vega-armv7.vpkg";
   return {
     name,
     browser_download_url:
-      "https://github.com/NuvioMedia/NuvioTVSmart/releases/download/1.7.0/" + name,
+      "https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/1.7.0/" + name,
     state: "uploaded",
     digest: "sha256:" + "b".repeat(64),
     size: 123,
@@ -31,10 +32,10 @@ function uiRelease({
   overrides = {},
   assetChanges = {}
 } = {}) {
-  const name = `NuvioTV-Vega-UI-${tag.replace(/^v/, "")}-${shell}.zip`;
+  const name = `Mosaic-Vega-UI-${tag.replace(/^v/, "")}-${shell}.zip`;
   const asset = {
     name,
-    browser_download_url: `https://github.com/NuvioMedia/NuvioTVSmart/releases/download/${tag}/${name}`,
+    browser_download_url: `https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/${tag}/${name}`,
     state: "uploaded",
     digest,
     size,
@@ -112,7 +113,7 @@ test("Vega UI package selection validates release, shell and checksum metadata",
   assert.equal(packageFor({ ...release, prerelease: true }, SHELL), null);
   assert.equal(packageFor({ ...release, tag_name: "1.7" }, SHELL), null);
   for (const changes of [
-    { name: "NuvioTV-Vega-UI-1.7.0-ffffffffffffffffffffffffffffffff.zip" },
+    { name: "Mosaic-Vega-UI-1.7.0-ffffffffffffffffffffffffffffffff.zip" },
     { browser_download_url: "https://example.org/file.zip" },
     { state: "starter" },
     { digest: "md5:abc" },
@@ -169,4 +170,40 @@ test("Vega UI archive requires an exact checksum and matching shell manifest", a
   await assert.rejects(verifiedArchive(incomplete.bytes, incomplete.asset, SHELL), /Installer/);
   const noManifest = await createArchive(null, archiveFiles);
   await assert.rejects(verifiedArchive(noManifest.bytes, noManifest.asset, SHELL));
+});
+
+test("a Mosaic release tag becomes the Vega version and keeps its own download address", async () => {
+  const tag = "v1.1.1-noble.36";
+  const base = "https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/" + tag + "/";
+  const uiName = `Mosaic-Vega-UI-1.0.36-${SHELL}.zip`;
+  const payload = {
+    tag_name: tag,
+    draft: false,
+    prerelease: false,
+    assets: [
+      { ...releaseAsset(), browser_download_url: base + "Mosaic-Vega-armv7.vpkg" },
+      {
+        name: uiName,
+        browser_download_url: base + uiName,
+        state: "uploaded",
+        digest: DIGEST,
+        size: 9
+      }
+    ]
+  };
+  const check = (currentVersion, release = payload) =>
+    getLatestAppUpdateWithRetry({
+      currentVersion,
+      platform: "vega",
+      fetchImpl: async () => ({ ok: true, json: async () => release }),
+      maxAttempts: 1
+    });
+  assert.equal((await check("1.0.35")).tag, "1.0.36");
+  assert.equal((await check("0.9.4")).tag, "1.0.36");
+  assert.equal(await check("1.0.36"), null);
+  // A release with only the Android files is never offered.
+  assert.equal(await check("1.0.35", { ...payload, assets: [] }), null);
+  const selected = packageFor(normalizeMosaicRelease(payload), SHELL);
+  assert.equal(selected.url, base + uiName);
+  assert.equal(selected.tag, "1.0.36");
 });

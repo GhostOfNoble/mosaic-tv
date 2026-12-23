@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Mosaic</string>
     <string name="type_movie">फ़िल्म</string>
     <string name="type_series">सीरीज़</string>
     <string name="type_unknown">अज्ञात</string>
@@ -2456,7 +2456,7 @@
     <string name="cd_expand">%1$s का विस्तार करें</string>
     <string name="cd_collapse">संकुचित करें%1$s</string>
     <string name="cd_qr_login">क्यूआर लॉगिन कोड</string>
-    <string name="cd_nuvio">Nuvio</string>
+    <string name="cd_nuvio">Mosaic</string>
     <string name="debug_signin_success">सफलतापूर्वक साइन इन किया गया</string>
     <string name="debug_generate_description">डिबग-जनित %1$s आइटम #%2$d</string>
     <string name="debug_generate_result_failed">असफल: %1$s</string>

@@ -8,6 +8,7 @@ import { resolveCustomThemeColors } from "../../core/util/customThemeColors.js";
 import { formatCssVw, scaleUiPx } from "../../platform/uiPlane.js";
 
 const FONT_STACKS = {
+  JOST: '"Jost", "Segoe UI", Arial, sans-serif',
   INTER: '"Inter", "Segoe UI", Arial, sans-serif',
   DM_SANS: '"DM Sans", "Segoe UI", Arial, sans-serif',
   OPEN_SANS: '"Open Sans", "Segoe UI", Arial, sans-serif'
@@ -16,6 +17,8 @@ const FONT_STACKS = {
 // Android TV loads each bundled variable font once, so every weight renders at
 // the file's default instance. Pin the same instance here to match it.
 const FONT_VARIATIONS = {
+  // Jost keeps its real weights, as in the Android app.
+  JOST: "normal",
   INTER: '"wght" 400, "opsz" 14',
   DM_SANS: '"wght" 400, "opsz" 9',
   OPEN_SANS: '"wght" 400, "wdth" 100'
@@ -183,7 +186,7 @@ export const ThemeManager = {
     const currentAccess = access || MemberAccessRepository.getCurrentAccess();
     const themeName = enforceAccess
       ? resolveThemeName(storedTheme.themeName, currentAccess)
-      : String(storedTheme.themeName || "WHITE").toUpperCase();
+      : String(storedTheme.themeName || "MOSAIC").toUpperCase();
     const theme =
       themeName === storedTheme.themeName
         ? storedTheme
@@ -239,16 +242,16 @@ export const ThemeManager = {
 
     document.documentElement.style.setProperty(
       "--app-font-family",
-      FONT_STACKS[String(theme.fontFamily || "INTER").toUpperCase()] || FONT_STACKS.INTER
+      FONT_STACKS[String(theme.fontFamily || "JOST").toUpperCase()] || FONT_STACKS.JOST
     );
     document.documentElement.style.setProperty(
       "--app-font-variation",
-      FONT_VARIATIONS[String(theme.fontFamily || "INTER").toUpperCase()] || FONT_VARIATIONS.INTER
+      FONT_VARIATIONS[String(theme.fontFamily || "JOST").toUpperCase()] || FONT_VARIATIONS.JOST
     );
     if (document.documentElement.dataset.nuvioTheme !== themeName) {
       document.documentElement.dataset.nuvioTheme = themeName;
     }
-    syncBrandWordmarks(themeName);
+    syncBrandWordmarks();
     syncLoadingIndicatorPalette(colors);
     document.documentElement.style.setProperty("color-scheme", "dark");
 

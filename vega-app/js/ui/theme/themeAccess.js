@@ -25,7 +25,7 @@ export function availableThemeIds(access = null) {
   const supporterThemes = Object.entries(SUPPORTER_THEME_ENTITLEMENTS)
     .filter(([, entitlement]) => entitlements.has(entitlement))
     .map(([themeName]) => themeName);
-  return [...supporterThemes, "CUSTOM", ...STANDARD_THEME_IDS];
+  return ["MOSAIC", ...supporterThemes, "CUSTOM", ...STANDARD_THEME_IDS];
 }
 
 export function isThemeAvailable(themeName, access = null) {
@@ -36,7 +36,7 @@ export function resolveThemeName(themeName, access = null) {
   const normalized = String(themeName || "")
     .trim()
     .toUpperCase();
-  return isThemeAvailable(normalized, access) ? normalized : "WHITE";
+  return isThemeAvailable(normalized, access) ? normalized : "MOSAIC";
 }
 
 export { STANDARD_THEME_IDS, SUPPORTER_THEME_ENTITLEMENTS };
