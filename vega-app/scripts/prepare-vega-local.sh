@@ -65,10 +65,15 @@ cmake --build "$work/rapidyenc" --target rapidyenc_static --parallel "$(getconf 
 sed -i.orig '/^#cgo linux,!android/d' "$engine/third_party/rapidyenc/cgo.go"
 rm "$engine/third_party/rapidyenc/cgo.go.orig"
 
+# Go's own thread entry (crosscall1) is ARM code without a function type, so the
+# linker cannot switch modes on a call from Thumb: every new thread would crash.
+cgo_mode=""
+[[ "$arch" != armv7 ]] || cgo_mode="-marm"
+
 mkdir -p "$out"
 (cd "$engine" && env CGO_ENABLED=1 GOOS=linux GOARCH=$goarch GOARM=7 GOTOOLCHAIN=local \
   CC="$toolchain/bin/clang" CXX="$toolchain/bin/clang++" AR="$toolchain/bin/llvm-ar" \
-  CGO_CFLAGS="$flags -O2" CGO_CXXFLAGS="$flags -O2" \
+  CGO_CFLAGS="$flags $cgo_mode -O2" CGO_CXXFLAGS="$flags $cgo_mode -O2" \
   CGO_LDFLAGS="$flags -fuse-ld=lld $work/rapidyenc/rapidyenc_static/librapidyenc.a -Wl,-z,defs -Wl,-z,max-page-size=65536" \
   "$go" build -trimpath -buildvcs=false -buildmode=c-shared -ldflags="-s -w -buildid=" \
   -o "$out/libnuvio_local.so" ./cmd/nuvio-vega)
