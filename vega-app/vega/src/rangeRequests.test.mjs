@@ -37,7 +37,8 @@ globalThis.XMLHttpRequest = FakeXhr;
 const opened = [];
 globalThis.__opened = opened;
 const stubs = {
-  "nuvio-engine-vega": "export const NuvioEngine = { resumePoint: () => 0 };",
+  "nuvio-engine-vega":
+    "export const NuvioEngine = { resumePoint: () => 0, decodeBase64: (text) => { globalThis.__decoded = text; return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer; } };",
   "@amazon-devices/react-native-w3cmedia": `
     export class MediaSource {}
     export class VideoPlayer {

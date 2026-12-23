@@ -15,9 +15,12 @@ export function canReleasePlayingNativeStartupAudioGate({
 
 export function shouldAllowNativePlaybackDuringStartupAudioGate({
   isHlsPlayback = false,
-  isPrioritizedWebOsRemoteMkvPlayback = false
+  isPrioritizedWebOsRemoteMkvPlayback = false,
+  isVegaNativePlayback = false
 } = {}) {
-  return Boolean(isHlsPlayback || isPrioritizedWebOsRemoteMkvPlayback);
+  // Vega plays muted behind the loading screen: pausing it there could leave
+  // the film stopped when the player never reports that it is ready again.
+  return Boolean(isHlsPlayback || isPrioritizedWebOsRemoteMkvPlayback || isVegaNativePlayback);
 }
 
 export function selectStartupAudioFallbackOption(options = []) {

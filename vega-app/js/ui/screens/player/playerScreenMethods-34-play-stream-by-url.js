@@ -109,7 +109,8 @@ export function createPlayerScreenMethods34() {
           Environment.isWebOS() && !nextEngineFsState && this.isCurrentSourceLikelyMkv(streamUrl, sourceCandidate);
         const allowNativePlaybackDuringStartupAudioGate = shouldAllowNativePlaybackDuringStartupAudioGate({
           isHlsPlayback: this.isCurrentSourceLikelyHls(streamUrl, sourceCandidate),
-          isPrioritizedWebOsRemoteMkvPlayback: prioritizeWebOsRemoteMkvPlayback
+          isPrioritizedWebOsRemoteMkvPlayback: prioritizeWebOsRemoteMkvPlayback,
+          isVegaNativePlayback: typeof PlayerController.video?.loadNativeSource === "function"
         });
         const sameEngineFsState = this.isSameEngineFsState(this.currentEngineFsStream, nextEngineFsState);
         if (this.currentEngineFsStream && !this.isSameEngineFsState(this.currentEngineFsStream, nextEngineFsState)) {

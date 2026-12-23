@@ -204,6 +204,14 @@ double NuvioEngine::resumePoint(std::string source, double seconds) {
              ? position : 0;
 }
 
+com::amazon::kepler::turbomodule::ArrayBuffer NuvioEngine::decodeBase64(std::string data) {
+  auto bytes = std::make_shared<std::vector<uint8_t>>(AV_BASE64_DECODE_SIZE(data.size()) + 1);
+  const int size = av_base64_decode(bytes->data(), data.c_str(), static_cast<int>(bytes->size()));
+  // An empty buffer tells the caller to decode the text itself.
+  bytes->resize(size > 0 ? size : 0);
+  return com::amazon::kepler::turbomodule::ArrayBuffer(bytes);
+}
+
 std::string NuvioEngine::convertAudio(std::string operation, std::string data) {
   const bool meter = operation.compare(0, 6, "meter:") == 0;
   if (meter) operation.erase(0, 6);

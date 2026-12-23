@@ -63,6 +63,49 @@ export function createPlayerScreenMethods30() {
       PlayerController.setStartupAudioGate?.(true, {
         pauseNativePlayback: !allowNativePlayback
       });
+      this.startNativePresentationWatchdog();
+    },
+    // Vega draws the film under the page. If the start-up checks miss that it is
+    // running, the poster would hide a playing film for good.
+    startNativePresentationWatchdog() {
+      clearInterval(this.nativePresentationWatchdog);
+      const video = PlayerController.video;
+      const overlay = this.uiRefs?.loadingOverlay;
+      if (typeof video?.nativeClock !== "function") return;
+      let first = null;
+      let runningTicks = 0;
+      this.nativePresentationWatchdog = setInterval(() => {
+        const settled = !this.loadingVisible && !this.startupAudioGateActive && !PlayerController.startupPresentationAudioMuted;
+        if (settled || !overlay?.isConnected || this.isStartupErrorVisible()) {
+          clearInterval(this.nativePresentationWatchdog);
+          return;
+        }
+        const { time, advancing } = video.nativeClock();
+        if (first === null || time < first) first = time;
+        runningTicks = advancing || time > first ? runningTicks + 1 : 0;
+        if (runningTicks < 4) return;
+        clearInterval(this.nativePresentationWatchdog);
+        video.logNative(
+          `poster forced away ${JSON.stringify({
+            time,
+            advancing,
+            pageTime: this.getPlaybackCurrentSeconds(),
+            seeking: video.seeking,
+            readyState: video.readyState,
+            gate: this.startupAudioGateActive,
+            audioReady: Boolean(this.startupAudioPreferenceApplied),
+            restore: Boolean(this.pendingPlaybackRestore),
+            presented: this.hasPresentedPlaybackFrame,
+            fill: [this.loadingLogoFillProgress, this.loadingLogoFillTarget]
+          })}`
+        );
+        this.pendingPlaybackRestore = null;
+        this.startupPlaybackHasAdvanced = true;
+        this.markPlaybackPresentedAfterAdvance();
+        this.releaseStartupAudioGate();
+        this.clearLoadingCompletionTimer();
+        this.presentStartedPlayback();
+      }, 1000);
     },
     releaseStartupAudioGate({ resume = true } = {}) {
       if (!this.startupAudioGateActive) {
