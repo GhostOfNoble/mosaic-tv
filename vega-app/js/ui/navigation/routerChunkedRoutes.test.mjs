@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { LiveContent } from "../../core/live/liveContent.js";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
@@ -21,6 +22,7 @@ function loadFactory(source, factoryName, internals, globals = {}) {
   const sandbox = {
     internals,
     startSidebarExitTransition: () => {},
+    LiveContent,
     console,
     Date,
     Number,

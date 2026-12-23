@@ -1,3 +1,4 @@
+import { LiveContent } from "../../core/live/liveContent.js";
 import { MediaServerRepository } from "../mediaserver/mediaServerRepository.js";
 import { safeApiCall } from "../../core/network/safeApiCall.js";
 import { LocalStore } from "../../core/storage/localStore.js";
@@ -773,6 +774,7 @@ class AddonRepository {
         }) === cacheKey
       ) {
         this.installedAddonsCache = displayAddons;
+        LiveContent.updateInstalledAddons(displayAddons);
         this.installedAddonsCacheKey = cacheKey;
       }
       return [...displayAddons];

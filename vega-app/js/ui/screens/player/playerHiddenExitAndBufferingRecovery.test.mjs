@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { LiveContent } from "../../../core/live/liveContent.js";
 
 const stripModule = (source) =>
   source
@@ -63,6 +64,7 @@ function loadFactory(source, factoryName, internals, globals = {}) {
     internals,
     requestAppExit: () => {},
     startSidebarExitTransition: () => {},
+    LiveContent,
     console,
     Date,
     Number,

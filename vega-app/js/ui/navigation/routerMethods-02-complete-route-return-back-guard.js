@@ -1,5 +1,22 @@
 import * as internals from "./router.js";
 import { startSidebarExitTransition } from "./sidebarExitTransition.js";
+import { LiveContent } from "../../core/live/liveContent.js";
+
+// A channel or game plays straight away: its sources open in place of the details page.
+function liveStreamParams(params) {
+  const title = params.fallbackTitle || params.itemTitle || params.itemId;
+  return {
+    itemId: params.itemId,
+    itemType: params.itemType || "tv",
+    videoId: params.itemId,
+    itemTitle: title,
+    poster: params.fallbackPoster || null,
+    backdrop: params.fallbackBackground || null,
+    episodes: [],
+    manualSelection: Boolean(params.manualSelection),
+    playsStraightAway: true
+  };
+}
 
 function notifyRouteChanged() {
   if (typeof globalThis.dispatchEvent === "function" && typeof Event === "function") {
@@ -162,6 +179,19 @@ export function createRouterMethods02() {
           } catch (_) {
             return;
           }
+        }
+      }
+      if (routeName === "detail" && LiveContent.isLive(params?.itemId, params?.itemType, params?.addonBaseUrl)) {
+        if (options?.isBackNavigation || options?.replaceHistory) {
+          // Leaving a channel: there is no details page under it, so return to where it was opened.
+          const origin = this.liveOrigin || { route: "home", params: {} };
+          if (this.popToExistingRoute?.(origin.route, origin.params, { allowSingleIntermediateRoute: true })) return;
+          routeName = origin.route;
+          params = origin.params;
+        } else {
+          this.liveOrigin = { route: this.current || "home", params: this.currentParams || {} };
+          routeName = "stream";
+          params = liveStreamParams(params);
         }
       }
       if (routeName === "plugins" && Platform.isTizen() && !TizenCapabilities.canUsePlugins()) {
