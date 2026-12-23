@@ -1615,11 +1615,15 @@ private fun LiveFullScreen(
         modifier = Modifier
             // noble.20: laid out once at full size and grown with a layer (scale and move), read only while drawing.
             // noble.19 resized it every frame, which redrew the video at each new size and made the zoom stutter.
-            .layout { measurable, _ ->
+            .layout { measurable, constraints ->
                 val placeable = measurable.measure(
                     androidx.compose.ui.unit.Constraints.fixed(fullW.toInt(), fullH.toInt())
                 )
-                layout(placeable.width, placeable.height) {
+                // Noble fork (23 Dec, black strip on the right): this layer is the window's size but sits inside the
+                // Live page, which is smaller. Reporting the window's size made Compose centre the oversized layer,
+                // moving the video left by half the difference on top of -origin. Report the page's own size and
+                // place the window-sized video at the window's corner.
+                layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height)) {
                     placeable.place(-origin.x.toInt(), -origin.y.toInt())
                 }
             }

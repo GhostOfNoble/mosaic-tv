@@ -1187,7 +1187,9 @@ internal fun NewLookHomeContent(
                             } else if (STILL_HERO && !simpleMode) {
                                 // Noble fork (noble.26): nothing above the first row but the still hero (the top
                                 // bar, when the menu is on top).
-                                if (menuOnTop) chrome?.focusTopBar()
+                                // Noble fork (6 Dec regression): the still hero has no buttons, so noble.13's "Up from
+                                // the hero reaches the update bar" never ran. Up from the first row goes there now.
+                                if (!com.nuvio.tv.core.noble.UpdateBarFocus.focus() && menuOnTop) chrome?.focusTopBar()
                             } else if (slides.isNotEmpty()) {
                                 focusHero(heroButton)
                             } else if (simpleMode) {

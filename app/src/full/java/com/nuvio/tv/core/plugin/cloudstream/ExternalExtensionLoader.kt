@@ -36,6 +36,9 @@ private const val TAG = "ExtExtensionLoader"
  * 2. Library's BasePlugin: load() (no-arg), registerMainAPI()
  * 3. Foreign plugins with similar signatures
  */
+/** Noble fork: CloudStream extensions never download or load (security audit, 8 Dec 2026). */
+internal const val CLOUDSTREAM_EXTENSIONS_OFF = true
+
 private fun looksLikePlugin(instance: Any): Boolean {
     // Fast path: check if it's an instance of the library's BasePlugin
     if (instance is BasePlugin) return true
@@ -198,6 +201,9 @@ class ExternalExtensionLoader @Inject constructor(
      * next use loads the new one) once the new one has fully downloaded: a failed update keeps the extension working.
      */
     suspend fun downloadExtension(scraperId: String, downloadUrl: String): File? = withContext(Dispatchers.IO) {
+        // Noble fork (security audit 8 Dec, Nabil 23 Dec: not used): CloudStream extensions are off. They run
+        // downloaded code with the app's full access, so nothing is downloaded or loaded.
+        if (CLOUDSTREAM_EXTENSIONS_OFF) return@withContext null
         com.nuvio.tv.core.runtime.PluginRuntimeHooks.ensureCloudstreamInitialized()
         try {
             val targetFile = File(extensionsDir, "${safeFileName(scraperId)}.cs3")
@@ -300,6 +306,10 @@ class ExternalExtensionLoader @Inject constructor(
     }
 
     private fun loadUncached(scraperId: String, diagnostics: TestDiagnostics?): LoadedExtension? {
+        if (CLOUDSTREAM_EXTENSIONS_OFF) {
+            diagnostics?.addStep("CloudStream extensions are turned off in Mosaic")
+            return null
+        }
         com.nuvio.tv.core.runtime.PluginRuntimeHooks.ensureCloudstreamInitialized()
         val dexFile = File(extensionsDir, "${safeFileName(scraperId)}.cs3")
         if (!dexFile.exists()) {

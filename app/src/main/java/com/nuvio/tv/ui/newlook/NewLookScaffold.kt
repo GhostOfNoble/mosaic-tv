@@ -593,7 +593,9 @@ internal fun NewLookScaffold(
         val simpleAvatar = simpleMode && onHome
         // Noble fork (noble.24 test): the profile icon shows on every menu section, not only Home (Nuvio Echo's rule),
         // so Who's watching can always be found.
-        if ((showMenu && onRoot) || simpleAvatar || avatarNotify.visible) {
+        // Noble fork (23 Dec, Nabil's photo): nothing of the chrome over full-screen video (Live TV full screen sets
+        // immersive); the profile picture was drawn over the channel's logo.
+        if (!immersiveState.value && ((showMenu && onRoot) || simpleAvatar || avatarNotify.visible)) {
             val avatarShown = (showMenu && onRoot && (!hideMenu || focusState.any)) || simpleAvatar || avatarNotify.visible
             val avatarReveal by animateFloatAsState(
                 targetValue = if (avatarShown) 1f else 0f,
@@ -994,7 +996,12 @@ internal fun ProfileBubble(
                         onBackToMenu()
                         true
                     }
-                    Key.DirectionUp, Key.DirectionLeft -> true
+                    // Noble fork (6 Dec regression): Up from the profile icon reaches the update bar when it shows.
+                    Key.DirectionUp -> {
+                        com.nuvio.tv.core.noble.UpdateBarFocus.focus()
+                        true
+                    }
+                    Key.DirectionLeft -> true
                     else -> false
                 }
             }
