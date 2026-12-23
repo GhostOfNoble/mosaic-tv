@@ -3,18 +3,24 @@
 The only list of what's planned, done and parked for Mosaic. It lives on the `main` branch and the Backlog thread looks after it.
 Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The detail behind older items is in [studio/BACKLOG-HISTORY.md](studio/BACKLOG-HISTORY.md).
 
-Latest build: **noble.34** (5 Dec 2026).
+Latest release: **noble.34** (5 Dec 2026), signed off on the TV 23 Dec. **noble.35** is next (built from 68ae210), waiting on the TV test.
 
 ## Waiting on Nabil
-1. **Test noble.34 on the TV:** the app reopens straight into the last profile; in Mum mode, Up from the top of Home opens Who's watching; "Sources" shows under Resume; the faint 8-point pattern is back behind pages and on the banner.
-2. **Say yes to the next build** (the items under "Next fix").
-3. **Do you use any CloudStream extensions?** (Settings, extension repositories.) If not, the second next fix can go in.
-4. **Install Mosaic on Mum's Fire Stick.** The profiles work and opening at power-on wait for this.
+1. **Test noble.35 on the TV** (the items under "In noble.35, waiting on TV test").
+2. **Install Mosaic on Mum's Fire Stick.** The profiles work and opening at power-on wait for this.
+
+## In noble.35, waiting on TV test
+- **Update bar reachable from Home:** Up from Home's first row, and from the profile icon, goes to Download when the bar is showing (regression from noble.27). S.
+- **CloudStream extensions turned off** (Nabil confirmed 23 Dec he doesn't use them): extension settings hidden, no extension loaded. See [the security audit](studio/SECURITY-AUDIT-2026-12-08.md). S.
+- **Dead source on resume:** when the chosen source fails to start, the next one is tried or the source list opens. S-M.
+- **Full-screen live TV:** no black strip down the right edge, and the profile picture no longer shows over the video (Nabil's photo, 23 Dec). S each.
+- **No screensaver while live TV plays** on the Live screen (it already stayed off in the normal player). S.
+- **Live stream reconnects** when it freezes part-way. S-M.
+- **Back from the player** lands on the Episodes list.
+- **From official Nuvio** (Nabil's yes, 23 Dec): TrueHD crash fixed on the Fire Stick (ceb66b369), steadier seeking (23cca335e), outro times past the end ignored (7154bd05f), bad auto-play filter no longer crashes (b7c9c8b84), profile switch race (c985ced69).
 
 ## Next fix (nothing starts until Nabil says yes)
-- **Update bar can't be reached from Home with the remote.** It came back when noble.27 removed the hero's buttons. Up from Home's first row, and from the profile icon, should go to Download when the bar is showing. S, must-have.
-- **Turn off CloudStream extensions**, so no outside code can run inside the app. Hide the extension repository settings and never load an extension. See [the security audit](studio/SECURITY-AUDIT-2026-12-08.md). S, must-have, if Nabil doesn't use them.
-- **A dead source on resume hangs.** noble.34 added the Sources item; still to do: when the chosen source fails to start, try the next one or open the source list. Cause of the hang not confirmed. S-M.
+- Nothing waiting.
 
 ## Later
 **Mum**
@@ -27,7 +33,6 @@ Latest build: **noble.34** (5 Dec 2026).
 
 **Live TV**
 - Skipping back and forward inside a programme restarted from the beginning. M.
-- Reconnect when a live stream freezes part-way (check what failover covers now). S-M, must-have.
 - Speed profile covering the Live screen, for the Fire Stick. S, must-have.
 - Channel number zapping; remember the audio track per channel; clean channel names; favourite channels row on Nabil's Home. S each, nice-to-have.
 - Live channels in Search. S-M, nice-to-have.
@@ -36,23 +41,27 @@ Latest build: **noble.34** (5 Dec 2026).
 **Safety**
 - One live traffic check of a test build, to confirm the security audit. Costs one run. S, nice-to-have.
 
-**From official Nuvio (beta.5 to beta.9, seen 4 to 20 Dec).** Commit references are in the history file, under "From upstream".
-- Player: no TrueHD crash on 32-bit boxes like the Fire Stick; no crash from odd link headers or a bad auto-play filter (beta.6). S.
-- Player: retry blocked streams (403/428 in beta.5, 426 in beta.7); fewer stalls when seeking (beta.7); pause honoured while buffering (beta.5). S-M.
-- Player: skip button stays when animations are off; next episode keeps the same source (beta.7); ignore outro times past the end; offer picture without sound when audio copy protection fails (beta.6). S to S-M.
-- Player redraws less while subtitles show (beta.9). S.
+**From official Nuvio (beta.5 to beta.9, seen 4 to 20 Dec).** Commit references are in the history file, under "From upstream". Already in Mosaic: Home returns focus to the last card in a row. Picks for noble.35 are listed above.
+- Player: retry blocked streams (403/428, beta.5); pause honoured while buffering (beta.5). S-M.
+- Player: skip button stays when animations are off; next episode keeps the same source (beta.7); offer picture without sound when audio copy protection fails (beta.6). S to S-M.
 - Continue Watching: ignore old resumes (beta.5). S.
-- Home: focus returns to the last card; hide rows that can't load; faster start (beta.9); don't wait on the library check (beta.6). S each.
-- Details: back from the player lands on the episode; fewer redraws (beta.9); MDBList stutter (beta.5). S to S-M.
+- Details: fewer redraws (beta.9); MDBList stutter (beta.5). S to S-M.
 - Add-ons: crash when deleting one (beta.5); tidy up leftover scrapers (beta.9). S.
-- Profiles: fixes for switching and deleting (beta.6, beta.7). S to M.
-- Trakt sync rebuilt, faster start (beta.6). M.
-- Launch animation on its own thread (beta.7), with the older-device fallback (beta.8). M. Compare with our intro first.
 - Design choices: library statuses (beta.7), "in your library" badge (beta.6), Calendar month view and badges (beta.5). M each.
 - Newer torrent engine (beta.7); stream cards use the theme's focus ring (beta.9); MDBList keeps progress when paused (beta.8). S each.
 
+**Waiting on a possible project to move Mosaic onto newer Nuvio code (L, not agreed).** These are written against Nuvio 1.2 code that Mosaic (Echo base) doesn't have (Nabil, 23 Dec):
+- Faster start (6c1b2c35a) and the launch animation on its own surface (beta.7, with the beta.8 fallback).
+- Profile switching and deleting fixes (8e4072d09, 4b8e1af2f).
+- Player redraw savings (9827eb37a, 870cac18d).
+- Hide rows whose required options can't be met (432f9ff00).
+- Retry 426 errors over HTTP/2 (6a6346ab5).
+- Blu-ray probe and non-ASCII headers (9a027ee3f).
+- Don't wait on the library premieres check at start (3657efaf5).
+- Trakt sync rebuilt on snapshots (beta.6).
+
 **Ideas, not promised**
-- Sleep timer (S), PIN on channel groups (M), full sports hub (L), recordings (L), watching up to 4 channels at once (L), phone as a remote (L), smart rows (M), YouTube / Music / Plex (L each), moving to Nuvio 1.2 (L).
+- Sleep timer (S), PIN on channel groups (M), full sports hub (L), recordings (L), watching up to 4 channels at once (L), phone as a remote (L), smart rows (M), YouTube / Music / Plex (L each). Moving to Nuvio 1.2: see the list above (L).
 - Not for us: VPN, Stalker logins, translations.
 
 ## Parked
