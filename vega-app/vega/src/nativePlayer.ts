@@ -50,6 +50,8 @@ class Session {
   adaptiveMeter: AdaptiveAudioMeter | null = null;
   adaptive: any = null;
   closed = false;
+  // The source has been handed to the player, which may not have announced it.
+  loaded = false;
   wantsPlay = false;
   started = false;
   seekTo: number | null = null;
@@ -192,7 +194,7 @@ class Session {
       this.report("timeupdate");
     }, 250);
     const kind = adaptiveKind(this.url, this.mimeType);
-    if (kind) await this.openAdaptive(MIME[kind]);
+    if (kind) await this.openAdaptive(MIME[kind]).then(() => (this.loaded = true));
     else await this.openFile(this.resumeAt ?? 0);
     if (this.closed) return;
     this.video.playbackRate = this.rate;
@@ -311,6 +313,12 @@ class Session {
   }
 
   async openFile(startAt: number) {
+    this.loaded = false;
+    await this.readFile(startAt);
+    this.loaded = true;
+  }
+
+  async readFile(startAt: number) {
     // Reading a file froze the app last time: let the player open this one.
     if (frozenStep()) return this.openUrl();
     const file = (this.file = new FileSource(this.video, this.url, this.headers));
@@ -352,7 +360,7 @@ class Session {
 
   play() {
     this.wantsPlay = true;
-    if (this.video?.readyState > 0) this.start();
+    if (this.loaded || this.video?.readyState > 0) this.start();
   }
 
   pause() {

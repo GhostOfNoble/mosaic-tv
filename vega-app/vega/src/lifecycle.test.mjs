@@ -517,3 +517,21 @@ test("choosing audio keeps the open file when the track fits, and ignores the cu
   player.close();
   await player.queue;
 });
+
+test("play after a pause is never lost while the player has announced nothing", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const player = new NativePlayer(
+    () => {},
+    () => {},
+    () => {}
+  );
+  player.handle({ op: "open", session: 9, url: "https://example.test/movie.mkv", rate: 1 });
+  await player.queue;
+  const { video } = player.session;
+  video.readyState = 0;
+  player.handle({ op: "play", session: 9 });
+  assert.equal(video.paused, false);
+  player.handle({ op: "pause", session: 9 });
+  player.handle({ op: "play", session: 9 });
+  assert.equal(video.paused, false);
+});
