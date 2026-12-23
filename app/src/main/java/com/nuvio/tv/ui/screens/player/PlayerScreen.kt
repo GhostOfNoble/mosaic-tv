@@ -1455,7 +1455,7 @@ private fun PlayerScreenContent(
                 reportError = uiState.playbackIssueReportError,
                 onReport = { viewModel.onEvent(PlayerEvent.OnReportPlaybackIssue) },
                 // Noble fork (5 Dec, dead source on resume): a way to pick another source right here.
-                onChooseSource = if (uiState.isLive) null else ({ viewModel.onEvent(PlayerEvent.OnChooseSourceAfterError) }),
+                onChooseSource = if (viewModel.playbackTimeline.value.isLive) null else ({ viewModel.onEvent(PlayerEvent.OnChooseSourceAfterError) }),
                 onBack = exitPlayerFromError
             )
         }
