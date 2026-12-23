@@ -1,0 +1,94 @@
+# Builds Mosaic for Fire TV sticks that run Vega OS (vega-app/). Started by hand only.
+# The package is kept with the run, not on the Releases page: the Android app reads the latest release.
+# GitHub's standard macOS machine is free for a public repository. Based on NuvioTVSmart's own vega.yml.
+name: Build Vega test package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vega
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: vega-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Vega SDK
+        env:
+          NONINTERACTIVE: "true"
+          VEGA_SDK_VERSION: main@2.0.15159
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          test "$(uname -m)" = arm64
+          brew install binutils coreutils gawk findutils grep jq lz4 gnu-sed ninja cmake
+          curl -fsSL https://sdk-installer.vega.labcollab.net/get_vvm.sh -o "$RUNNER_TEMP/vega.sh"
+          echo "817e9d4d6fcee9a48abd9cb292eb5844299b41f8759134b8e64dea69a929186c  $RUNNER_TEMP/vega.sh" | shasum -a 256 -c -
+          bash "$RUNNER_TEMP/vega.sh"
+          echo "$HOME/vega/bin" >> "$GITHUB_PATH"
+          "$HOME/vega/bin/vega" -v --json
+
+      # The player's native libraries take most of the time and rarely change.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            vega-app/vega/engine/native
+            vega-app/vega/vendor
+          key: vega-native-armv7-2.0.15159-${{ hashFiles('vega-app/scripts/prepare-vega-*.sh', 'vega-app/vega/engine/local/**', 'vega-app/vega/engine/compat/**') }}
+
+      - name: Install packages
+        run: |
+          npm ci
+          npm ci --prefix vega
+
+      - name: Write build settings
+        env:
+          NUVIO_SUPABASE_URL: https://api.nuvio.tv
+          NUVIO_SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -z "$NUVIO_SUPABASE_ANON_KEY" ]; then echo "::error::NUVIO_SUPABASE_ANON_KEY secret not set: sign-in would not work"; exit 1; fi
+          {
+            cat local.example.properties
+            echo "NUVIO_SUPABASE_URL=$NUVIO_SUPABASE_URL"
+            echo "NUVIO_SUPABASE_ANON_KEY=$NUVIO_SUPABASE_ANON_KEY"
+            echo "AVATAR_PUBLIC_BASE_URL=$NUVIO_SUPABASE_URL/storage/v1/object/public/avatars"
+            echo "TRAKT_CLIENT_ID=$TRAKT_CLIENT_ID"
+            echo "TMDB_API_KEY=$TMDB_API_KEY"
+          } > local.properties
+          # Test builds are 0.9.x, so a release (1.0.<build>) always counts as newer.
+          npm version --no-git-tag-version --allow-same-version "0.9.$GITHUB_RUN_NUMBER"
+
+      - name: Build the package
+        env:
+          NUVIO_REQUIRE_LOCAL_PROPERTIES: "1"
+        run: |
+          npm run package:vega
+          jq -e --arg v "0.9.$GITHUB_RUN_NUMBER" '.id == "com.noble.nuviotv" and .version == $v and .build_number > 0' vega/build/armv7-release/vpkg-info.json
+          file vega/engine/build/armv7-release/lib/libNuvioEngine.so | grep "ELF 32-bit.*ARM"
+          ls -la vega/build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mosaic-Vega
+          path: |
+            vega-app/vega/build/Mosaic-Vega-armv7.vpkg
+            vega-app/vega/build/Mosaic-Vega-UI-*.zip
+          if-no-files-found: error
+          retention-days: 30
