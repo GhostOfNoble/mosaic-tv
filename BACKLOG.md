@@ -491,6 +491,6 @@ Noble.31 (mark watched, update file) waits for these: Nabil chose "Wait for more
 
 ### NEXT FIX (security audit 8 Dec, waits on make the change)
 Report: studio/SECURITY-AUDIT-2026-12-08.md. Verdict: clean; no login or token goes anywhere the official app doesn't send it.
-- Turn off CloudStream extensions in Mosaic: hide the extension repository settings and skip loading any extension (ExternalExtensionLoader), so no outside code can run with the app's access, even if one arrives through account sync. Only worth doing if Nabil doesn't use CloudStream extensions (to check: any extension repositories in Settings). (S, must-have)
+- Turn off CloudStream extensions in Mosaic: hide the extension repository settings and skip loading any extension (ExternalExtensionLoader), so no outside code can run with the app's access, even if one arrives through account sync. Nabil confirmed 23 Dec 02:42 he doesn't use CloudStream extensions, so this goes ahead once he says make the change. (S, must-have)
 - Backlog (optional): one live traffic check of a test build in an emulator to confirm the code review. Costs one CI run. (S, nice-to-have)
 
