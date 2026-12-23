@@ -123,7 +123,7 @@ private const val MONTHS_AHEAD = 12
 fun CalendarScreen(
     viewModel: CalendarViewModel = hiltViewModel(),
     onOpenShow: (showId: String, addonBaseUrl: String?, season: Int?, episode: Int?) -> Unit,
-    /** Design preview (23 Dec): open on the month. */
+    /** Opens on the month (used by the preview screenshots). */
     startInMonth: Boolean = false
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -784,7 +784,7 @@ private fun DayCell(
             },
             modifier = Modifier.align(Alignment.TopStart).padding(horizontal = 8.dp, vertical = 6.dp)
         )
-        // Design preview (23 Dec, not approved yet): a gold star on days with a premiere, a new season or a finale,
+        // Noble fork (Nabil, 23 Dec): a gold star on days with a premiere, a new season or a finale,
         // so the big days stand out without reading.
         val bigDay = entries.any {
             it.episode?.marker.let { m -> m == CalendarMarker.SERIES_PREMIERE || m == CalendarMarker.SEASON_PREMIERE || m == CalendarMarker.FINALE }

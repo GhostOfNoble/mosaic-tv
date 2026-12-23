@@ -1014,7 +1014,7 @@ class NewLookPreviewTest {
     }
 
     // ---------------------------------------------------------------------------------------------------------
-    // Design previews (23 Dec): for Nabil's OK before any of it goes into an update.
+    // Approved by Nabil 23 Dec: Mosaic letter profile pictures, Watchlist badge, calendar stars.
     // ---------------------------------------------------------------------------------------------------------
 
     @Test
@@ -1068,39 +1068,13 @@ class NewLookPreviewTest {
     }
 
     @Test
-    fun `design preview - watchlist status picker`() {
-        rule.setContent {
-            NuvioTheme(appTheme = previewTheme) {
-                Box(Modifier.fillMaxSize().background(Color(0xFF0A1640))) {
-                    com.nuvio.tv.ui.newlook.NewLookOptionsMenu(
-                        title = "Slow Horses",
-                        subtitle = "Watchlist",
-                        options = listOf(
-                            com.nuvio.tv.ui.newlook.NewLookOption("Watching", checked = true) {},
-                            com.nuvio.tv.ui.newlook.NewLookOption("Plan to watch") {},
-                            com.nuvio.tv.ui.newlook.NewLookOption("On hold") {},
-                            com.nuvio.tv.ui.newlook.NewLookOption("Completed") {},
-                            com.nuvio.tv.ui.newlook.NewLookOption("Dropped") {},
-                            com.nuvio.tv.ui.newlook.NewLookOption("Remove from Watchlist") {}
-                        ),
-                        onDismiss = {},
-                        image = art("backdrop", "st:1", "Slow Horses")
-                    )
-                }
-            }
-        }
-        settle(1500)
-        shot("100d-watchlist-status-picker")
-    }
-
-    @Test
     fun `design preview - profile pictures`() {
-        data class P(val name: String, val hex: String, val color: Color, val symbol: com.nuvio.tv.ui.components.MosaicAvatarSymbol)
+        data class P(val name: String, val hex: String)
         val people = listOf(
-            P("Nabil", "#1E88E5", Color(0xFF2E4FD8), com.nuvio.tv.ui.components.MosaicAvatarSymbol.STAR),
-            P("Mum", "#E53935", Color(0xFFB5412F), com.nuvio.tv.ui.components.MosaicAvatarSymbol.FLOWER),
-            P("Guest", "#43A047", Color(0xFF1F7A5C), com.nuvio.tv.ui.components.MosaicAvatarSymbol.SUN),
-            P("Kids", "#FB8C00", Color(0xFF8A5A1C), com.nuvio.tv.ui.components.MosaicAvatarSymbol.LANTERN)
+            P("Nabil", "#1E88E5"),
+            P("Mum", "#E53935"),
+            P("Guest", "#43A047"),
+            P("Kids", "#FB8C00")
         )
         rule.setContent {
             NuvioTheme(appTheme = previewTheme) {
@@ -1135,19 +1109,8 @@ class NewLookPreviewTest {
                                 }
                             }
                         }
-                        RowOf("Today") { p, f ->
+                        RowOf("Profiles") { p, f ->
                             com.nuvio.tv.ui.components.ProfileAvatarCircle(p.name, p.hex, size = 110.dp, isSelected = f)
-                        }
-                        RowOf("A  Letter") { p, f ->
-                            com.nuvio.tv.ui.components.MosaicAvatar(
-                                p.name, p.color, com.nuvio.tv.ui.components.MosaicAvatarStyle.MONOGRAM, size = 110.dp, focused = f
-                            )
-                        }
-                        RowOf("B  Picture") { p, f ->
-                            com.nuvio.tv.ui.components.MosaicAvatar(
-                                p.name, p.color, com.nuvio.tv.ui.components.MosaicAvatarStyle.SYMBOL, symbol = p.symbol,
-                                size = 110.dp, focused = f
-                            )
                         }
                     }
                 }

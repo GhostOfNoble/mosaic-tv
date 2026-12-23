@@ -366,6 +366,17 @@ fun HomeScreen(
                                 // Keys wait too: nothing moves on a Home that can't be seen yet (Back still works).
                                 .onPreviewKeyEvent { !homeSettled && it.key != Key.Back }
                         ) {
+                        // Noble fork (Nabil, 23 Dec): a gold bookmark on posters already in the Watchlist (any bin).
+                        val watchlistBins: HomePosterBinsViewModel = hiltViewModel()
+                        val watchlistState by watchlistBins.state.collectAsStateWithLifecycle()
+                        val inWatchlist = remember(watchlistState) {
+                            val ids = watchlistState.bins.flatMapTo(HashSet()) { bin -> bin.entries.map { it.id } }
+                            val lookup: (String) -> Boolean = { id -> id in ids }
+                            lookup
+                        }
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.nuvio.tv.ui.newlook.home.LocalInLibrary provides inWatchlist
+                        ) {
                         com.nuvio.tv.ui.newlook.home.NewLookHome(
                             viewModel = viewModel,
                             uiState = uiState,
@@ -381,6 +392,7 @@ fun HomeScreen(
                             onCatalogItemLongPress = onCatalogItemLongPress,
                             onSettled = { homeSettled = true }
                         )
+                        }
                         }
                     }
                 }

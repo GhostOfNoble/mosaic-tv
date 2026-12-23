@@ -369,7 +369,7 @@ internal fun PosterCard(
     trailerUrl: String? = null,
     trailerAudioUrl: String? = null,
     muted: Boolean = true,
-    /** Design preview (23 Dec): the title is in the Watchlist. */
+    /** Noble fork (Nabil, 23 Dec): the title is in the Watchlist. */
     inLibrary: Boolean = false
 ) {
     // A regular row stays on its card when the trailer ends: the backdrop comes back.
@@ -436,10 +436,7 @@ internal fun PosterCard(
     }
 }
 
-/**
- * Design preview (23 Dec, not approved yet): which titles are in the Watchlist. Nothing provides it in the app, so no
- * card shows the mark until Nabil approves the look.
- */
+/** Noble fork (Nabil, 23 Dec): which titles are in the Watchlist; Home provides it from the bins. */
 internal val LocalInLibrary = androidx.compose.runtime.staticCompositionLocalOf<((String) -> Boolean)?> { null }
 
 /** "In your Watchlist": a gold bookmark on a dark round badge, top left (the watched tick sits top right). */

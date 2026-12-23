@@ -34,6 +34,11 @@ fun ProfileAvatarCircle(
 ) {
     val avatarColor = runCatching { Color(android.graphics.Color.parseColor(colorHex)) }
         .getOrDefault(Color(0xFF1E88E5))
+    // Noble fork (Nabil, 23 Dec): in Mosaic, a profile without a photo gets the Mosaic letter picture.
+    if (avatarImageUrl == null && com.nuvio.tv.ui.theme.isMosaic) {
+        MosaicAvatar(name, avatarColor, modifier, size = size, focused = isSelected)
+        return
+    }
     val initial = name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
     val fontSize = (size.value * 0.4f).sp
     val context = LocalContext.current
