@@ -16,11 +16,12 @@ Latest release: **noble.34** (5 Dec 2026), signed off on the TV 23 Dec. **noble.
 - **Full-screen live TV:** no black strip down the right edge, and the profile picture no longer shows over the video (Nabil's photo, 23 Dec). S each. **PASSED on the TV 23 Dec 03:47.**
 - **No screensaver while live TV plays** on the Live screen (it already stayed off in the normal player). S.
 - **Live stream reconnects** when it freezes part-way. S-M.
-- **Back from the player** lands on the Episodes list.
+- **Back from the player** lands on the Episodes list. **PASSED on the TV 23 Dec 04:01** (from Resume, Continue Watching and the Episodes list).
 - **From official Nuvio** (Nabil's yes, 23 Dec): TrueHD crash fixed on the Fire Stick (ceb66b369), steadier seeking (23cca335e), outro times past the end ignored (7154bd05f), bad auto-play filter no longer crashes (b7c9c8b84), profile switch race (c985ced69).
 - **Design pieces approved 23 Dec:** readable Settings (bigger descriptions, labels at least 12 sp, shorter Mum mode texts, one-line add-on info); Mosaic letter profile pictures; gold Watchlist bookmark on Home posters; gold stars on big calendar days.
 
 ## Next fix (nothing starts until Nabil says yes)
+- **Settings > Profiles > Avatars, then Back goes to Home instead of Profiles** (Nabil 23 Dec 04:02). Older bug, not new in noble.35 (ProfileSettingsContent and AvatarSettingsContent unchanged since 1 Dec). Cause NOT confirmed; guess: focus falls to the sidebar when the Profiles row disappears, and the sidebar's Back goes Home. Confirm with adb logcat. Fix: request focus inside Avatars when it opens, and make its Back go to Profiles. S.
 - **"Letter" tile first in the Edit Profile picture grid** (ProfileSelectionScreen / AvatarPickerGrid). It shows the profile's own Mosaic letter picture; OK on it clears the chosen picture so the letter shows. Today the only way is pressing OK again on the ticked picture, which nobody would find (Nabil couldn't see his letter picture, 23 Dec). Option: new profiles default to the letter in Mosaic (also S). S, nice-to-have.
 
 ## Later
