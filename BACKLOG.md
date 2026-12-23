@@ -421,6 +421,27 @@ Source: github.com/zoga2o3-ops/Nuvio-One (GPL-3.0, live TV from NuvioPlusIPTV by
 - PARKED (Nabil, 4 Dec 22:15: no use for it) (M) Player: ClearKey DRM streams from addon keys (895209966, c32f495ea).
 - (M) Calendar: month view, premiere badges, many follow fixes (6f35be29a and others). Our Calendar is Echo's; compare before porting.
 
+### Upstream picks decided (Nabil 23 Dec 02:58)
+Going into the next update (branch noble-35-batch):
+- Redirect pinning, steadier seeking (23cca335e).
+- Outro timestamps past end of file ignored (7154bd05f).
+- Bad auto-play exclusion regex no longer crashes (b7c9c8b84).
+- Profile DataStore race on switch/clear (c985ced69).
+- TrueHD audio crash on armeabi-v7a, Mum's Fire Stick (ceb66b369).
+Already in Mosaic: Home remembers the last focused card per row (6e29d7827, 55b7044ce).
+
+#### Waiting on a possible project to move Mosaic onto newer Nuvio code (L, not agreed)
+Reason: these are written against Nuvio 1.2 code that Mosaic (Echo base, 1.1.0-beta.6) doesn't have.
+- Faster start (6c1b2c35a) and the launch surface fixes (f72856cac, 961c35bdb, c919d2de4, 32defcb0c, c96b3cbe8).
+- Profile switching fixes (8e4072d09, 4b8e1af2f).
+- Player redraw savings (9827eb37a, 870cac18d).
+- Hide catalogs with missing required extras (432f9ff00).
+- HTTPS 426 retry over HTTP/2 (6a6346ab5).
+- Blu-ray probe non-ASCII headers (9a027ee3f).
+- Library premieres not blocking start (3657efaf5).
+- Trakt snapshot rebuild (b6d0e068f, a05fe5177, cd68a8922).
+The per-release lists below are kept as the record; items not named above are still undecided.
+
 ### From upstream: NuvioTV 1.2.0-beta.9 (seen 20 Dec 18:48; 62 commits since beta.8)
 - (S-M) Details speed: fewer redraws on episode focus and row scroll, cached episode scrim, loading skeleton only for uncached titles (dbba9bea3, dff56b893, 91d7a61b7, 831449cc2, 3273553ef). Our details page is our own; compare before porting.
 - (S) Back from the player lands straight on the episode row (b4995a0fc, 8eef3afd6, 4d028bf4d).
