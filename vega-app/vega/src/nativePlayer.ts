@@ -16,6 +16,7 @@ import {
   setAdaptiveAudioSink
 } from "./adaptiveAudioMeter";
 import { FileSource } from "./fileSource";
+import { frozenStep, openEnded } from "./openGuard";
 import { getShaka } from "./shaka";
 
 export type Scaling = string;
@@ -301,23 +302,31 @@ class Session {
     });
   }
 
+  openUrl() {
+    this.file = null;
+    // The native player rejects the source when the header list is empty.
+    const headers = Object.keys(this.headers).length ? this.headers : null;
+    this.video.setSrcWithCustomHeaders(this.url, headers);
+    this.video.load();
+  }
+
   async openFile(startAt: number) {
+    // Reading a file froze the app last time: let the player open this one.
+    if (frozenStep()) return this.openUrl();
     const file = (this.file = new FileSource(this.video, this.url, this.headers));
     file.onError = (error) => this.fail(error);
     try {
       this.audio = await file.open(this.audio, startAt, this.zoom);
+      openEnded("ready");
       if (this.sampling && !this.closed) file.measure(true, startAt);
     } catch (error) {
+      openEnded("failed");
       file.close();
       if (this.closed) return;
       if (this.started || error instanceof UnsupportedVideoCodec) throw error;
       // Containers or servers the reader cannot handle: let the player try the URL.
       console.warn("File reader unavailable", String((error as any)?.message || error));
-      this.file = null;
-      // The native player rejects the source when the header list is empty.
-      const headers = Object.keys(this.headers).length ? this.headers : null;
-      this.video.setSrcWithCustomHeaders(this.url, headers);
-      this.video.load();
+      this.openUrl();
     }
   }
 
@@ -434,6 +443,7 @@ export class NativePlayer {
     if (!session) return;
     this.session = null;
     session.closed = true;
+    openEnded("closed");
     if (session.viewportZoom !== 100) this.setViewport?.(100);
     this.onVideo(null);
     // Ends a load that is still waiting for the network.

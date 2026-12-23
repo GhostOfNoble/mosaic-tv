@@ -4,6 +4,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LiveContent } from "../js/core/live/liveContent.js";
 
 // Tizen exits the player when the app is hidden. If the TV freezes the page
 // before that history traversal commits, the return stays pending and blocks
@@ -119,7 +120,7 @@ async function createRouter(
       entry?.params || pending.params || {}
   };
   const load = (file, name) =>
-    loadFactory(`js/ui/navigation/${file}`, name, internals, { window })();
+    loadFactory(`js/ui/navigation/${file}`, name, internals, { window, LiveContent })();
   const screen = () => ({
     mount: async () => {},
     cleanup: () => {},

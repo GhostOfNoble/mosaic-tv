@@ -10,6 +10,7 @@ import {
   takeTizenLaunchDeepLink,
   takeWebOsLaunchDeepLink
 } from "../js/core/deeplink/launchDeepLink.js";
+import { LiveContent } from "../js/core/live/liveContent.js";
 
 // The router's NON_BACKSTACK_ROUTES (js/ui/navigation/router.js): sign-in, profiles and setup.
 const STARTUP_ROUTES = new Set([
@@ -472,6 +473,7 @@ async function realRouter() {
   const history = [];
   const context = {
     startSidebarExitTransition: () => {},
+    LiveContent,
     internals: {
       Platform: { isTizen: () => false, isWebOS: () => true },
       LocalStore: { set() {}, remove() {} },

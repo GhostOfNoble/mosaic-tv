@@ -204,6 +204,25 @@ double NuvioEngine::resumePoint(std::string source, double seconds) {
              ? position : 0;
 }
 
+// The system closes an app whose interface thread stops answering. The step a
+// file was at is kept on disk, so the next start knows where it stopped.
+// Returns the step kept before; an empty one clears it.
+std::string NuvioEngine::openStep(std::string step) {
+  constexpr auto path = "/data/mosaic-open-step";
+  char previous[33] = {};
+  if (auto* file = std::fopen(path, "r")) {
+    if (std::fscanf(file, "%32s", previous) != 1) previous[0] = 0;
+    std::fclose(file);
+  }
+  if (step.empty()) {
+    std::remove(path);
+  } else if (auto* file = std::fopen(path, "w")) {
+    std::fprintf(file, "%.32s\n", step.c_str());
+    std::fclose(file);
+  }
+  return previous;
+}
+
 com::amazon::kepler::turbomodule::ArrayBuffer NuvioEngine::decodeBase64(std::string data) {
   auto bytes = std::make_shared<std::vector<uint8_t>>(AV_BASE64_DECODE_SIZE(data.size()) + 1);
   const int size = av_base64_decode(bytes->data(), data.c_str(), static_cast<int>(bytes->size()));

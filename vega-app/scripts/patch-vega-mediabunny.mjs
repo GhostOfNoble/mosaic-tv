@@ -31,7 +31,12 @@ export function patchDemuxer(source) {
   // In order: metadata found on the way, tags and attachments, nested seek heads, metadata found by seek head.
   // Only the first and last can be the index.
   if (calls !== 4) throw new Error(`mediabunny changed: expected 4 index reads, found ${calls}`);
-  return `${source.slice(0, start)}${segment}${source.slice(end)}\n${MARK}\n${reader}`;
+  // Fonts, covers and tags are never used here, and can be tens of megabytes to download and decode.
+  const extras = /else if \(id === [^|)]*\|\| id === [^)]*\) \{/g;
+  if (segment.match(extras)?.length !== 1)
+    throw new Error("mediabunny changed: its tags and attachments step was not found");
+  const trimmed = segment.replace(extras, "else if (false) {");
+  return `${source.slice(0, start)}${trimmed}${source.slice(end)}\n${MARK}\n${reader}`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
