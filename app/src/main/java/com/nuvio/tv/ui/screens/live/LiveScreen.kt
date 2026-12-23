@@ -1493,6 +1493,8 @@ private const val LIVE_STALL_MS = 8_000L
 
 internal class LivePlayer(val player: ExoPlayer, val dataSource: DefaultHttpDataSource.Factory) {
     var buffering by mutableStateOf(true)
+    /** Noble fork (23 Dec, screensaver on Live TV): playing or about to, so the screen must stay on. */
+    var awake by mutableStateOf(false)
     /** The view the picture is going to now; set only when it changes (setting it again restarted the output). */
     private var target: android.view.TextureView? = null
 
@@ -1531,6 +1533,11 @@ internal fun rememberLivePlayer(preview: LivePreview, onError: () -> Unit): Live
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 live.buffering = playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_IDLE
+                live.awake = player.playWhenReady && playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                live.awake = playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -1630,7 +1637,13 @@ private fun LiveVideo(live: LivePlayer, active: Boolean, modifier: Modifier) {
                 isFocusableInTouchMode = false
             }
         },
-        update = { view -> if (active) live.attach(view) },
+        update = { view ->
+            if (active) live.attach(view)
+            // Noble fork (23 Dec): the normal player keeps the screen on while it plays; this view never did, so the
+            // TV's screensaver started during live TV.
+            val keepOn = active && live.awake
+            if (view.keepScreenOn != keepOn) view.keepScreenOn = keepOn
+        },
         onRelease = { view -> live.detach(view) },
         modifier = modifier.focusProperties { canFocus = false }
     )
