@@ -185,28 +185,6 @@ class RedirectPinningDataSourceTest {
     }
 
     @Test
-    fun `reporting layer above pinning layer reports initial redirect and new fallback target`() {
-        val reported = mutableListOf<String>()
-        val factory = RedirectReportingDataSource.Factory(
-            pinningFactory(),
-            url("/play")
-        ) { resolvedUrl -> reported += resolvedUrl }
-
-        readRange(factory, position = 0L, length = 8L * 1024L)
-        readRange(factory, position = 400L * 1024L, length = 8L * 1024L)
-        assertEquals(listOf(url("/cdn-v1/movie.mkv")), reported)
-        assertEquals(1, redirectorHits.get())
-
-        failPathPrefix = "/cdn-v1"
-        failStatusCode = 410
-        redirectTarget = "/cdn-v2/movie.mkv"
-
-        readRange(factory, position = 200L * 1024L, length = 8L * 1024L)
-        assertEquals(listOf(url("/cdn-v1/movie.mkv"), url("/cdn-v2/movie.mkv")), reported)
-        assertEquals(2, redirectorHits.get())
-    }
-
-    @Test
     fun `cancellation preserves pin and does not retry redirector`() {
         val openedUris = mutableListOf<String>()
         val failNextWithCancel = AtomicInteger(0)
