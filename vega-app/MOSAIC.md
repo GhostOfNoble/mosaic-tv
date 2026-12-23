@@ -33,4 +33,5 @@ act on Nuvio, not Mosaic.
 Upstream builds on macOS. Mosaic builds on Ubuntu x86_64 (`ubuntu-24.04`), which Amazon's Vega SDK also supports.
 That needs three small changes in `scripts/prepare-vega-engine.sh` and `scripts/prepare-vega-local.sh`: the CPU
 count, the `sed` call, and Go, which must already be on `PATH` in the version the script pins. Keep them when
-taking an upstream update. Java must print its version on the first line (unset `JAVA_TOOL_OPTIONS`).
+taking an upstream update. The video player needs
+Java 21 or newer, printing its version on the first line (unset `JAVA_TOOL_OPTIONS`).
