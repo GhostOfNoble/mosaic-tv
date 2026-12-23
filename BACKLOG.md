@@ -12,8 +12,8 @@ Latest release: **noble.34** (5 Dec 2026), signed off on the TV 23 Dec. **noble.
 ## In noble.35, waiting on TV test
 - **Update bar reachable from Home:** Up from Home's first row, and from the profile icon, goes to Download when the bar is showing (regression from noble.27). S.
 - **CloudStream extensions turned off** (Nabil confirmed 23 Dec he doesn't use them): extension settings hidden, no extension loaded. See [the security audit](studio/SECURITY-AUDIT-2026-12-08.md). S.
-- **Dead source on resume:** when the chosen source fails to start, the next one is tried or the source list opens. S-M.
-- **Full-screen live TV:** no black strip down the right edge, and the profile picture no longer shows over the video (Nabil's photo, 23 Dec). S each.
+- **Dead source on resume:** when the chosen source fails to start, the next one is tried or the source list opens. S-M. Not tested (hard to reproduce); Nabil 23 Dec 03:59: assume fine for now, watch for it.
+- **Full-screen live TV:** no black strip down the right edge, and the profile picture no longer shows over the video (Nabil's photo, 23 Dec). S each. **PASSED on the TV 23 Dec 03:47.**
 - **No screensaver while live TV plays** on the Live screen (it already stayed off in the normal player). S.
 - **Live stream reconnects** when it freezes part-way. S-M.
 - **Back from the player** lands on the Episodes list.
