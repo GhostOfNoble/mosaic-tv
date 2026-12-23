@@ -1,12 +1,8 @@
 # Handoff log
 
-Every role adds one line per job. Newest at the bottom. Never edit old lines. No secrets: this repo is public.
+One line per release, added by the Deployment and Testing thread, plus one line for a big job that isn't a build. Newest at the bottom. Never edit old lines. No secrets: this repo is public.
 
-Each line is the same handoff block every role posts in its thread:
-- **Status**: done, blocked or failed
-- **Summary**: one line, plain English
-- **Next**: who does what next (or "Nabil: …")
-- **Links**: branch, PR, release, screenshots or test sheet
+(Until 23 Dec 2026 every role added its own line.)
 
 | When (UK) | Role | Batch / build | Status | Summary | Next | Links |
 |---|---|---|---|---|---|---|
@@ -16,3 +12,7 @@ Each line is the same handoff block every role posts in its thread:
 | 2026-11-29 17:40 | Product Manager + specialists | roadmap | done | Added roles 10–13, wrote ROADMAP – Product vision (6 phases, 4 decisions) | Nabil | Drive: ROADMAP – Product vision |
 | 2026-12-03 00:30 | Producer | all | done | Gap note: noble.4 to noble.24 were not logged here (the Drive log stopped on 29 Nov). BACKLOG.md and the GitHub Releases are the record for that period | — | [Releases](https://github.com/GhostOfNoble/nuvio-echo-noble/releases) |
 | 2026-12-03 00:30 | Producer | studio process | done | Nabil approved the process upgrade: status board and handoff log moved here from Drive; handoff block, "done means" checks and stop rules added to the manual and Crew files | All threads: use studio/ from now on | [Proposal](https://claude.ai/artifact/KG7ffPAieEcYqGVD9tYQdN) |
+| 2026-12-04 17:55 | Producer + Product Manager | launcher scoping | done | Scoped a separate Google TV launcher project ("Mosaic Home"): findings, team (10 roles carried over + new Device & Platform Specialist), handover doc. No code or builds; Mosaic repo unchanged | Nabil: Mum's Fire Stick model, Streamer OS version, create new project | Project files: launcher-handover/LAUNCHER-HANDOVER.md |
+| 2026-12-08 08:30 | Security & Licence | security audit | done | Read-only audit of Echo + Noble: logins and tokens only go to Nuvio, Trakt, TMDB and your addon. One fix logged (turn off CloudStream extensions) | Nabil: make the change or not | studio/SECURITY-AUDIT-2026-12-08.md |
+| 2026-12-23 | Producer | noble.25 to 34 | done | Gap note: these builds (3 to 5 Dec) were not logged here. The GitHub Releases are the record | Nabil: test noble.34 | [Releases](https://github.com/GhostOfNoble/nuvio-echo-noble/releases) |
+| 2026-12-23 | Producer | instructions tidy | done | Nabil approved 22 fixes: backlog cut down with old detail moved to BACKLOG-HISTORY.md, board brought up to date, manual, runbook and role files rewritten. No app code changed | All threads: use the new files | BACKLOG.md |
