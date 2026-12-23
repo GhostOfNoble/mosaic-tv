@@ -1487,6 +1487,10 @@ private fun liveName(name: String): String = com.nuvio.tv.ui.screens.player.live
  * zoom out to full screen and back without tuning in again.
  */
 @Stable
+/** Noble fork: live watchdog timing (a frozen channel reconnects after LIVE_STALL_MS). */
+private const val LIVE_WATCH_STEP_MS = 1_000L
+private const val LIVE_STALL_MS = 8_000L
+
 internal class LivePlayer(val player: ExoPlayer, val dataSource: DefaultHttpDataSource.Factory) {
     var buffering by mutableStateOf(true)
     /** The view the picture is going to now; set only when it changes (setting it again restarted the output). */
@@ -1530,6 +1534,15 @@ internal fun rememberLivePlayer(preview: LivePreview, onError: () -> Unit): Live
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // Noble fork (live freeze): fell behind the live window (a stall or a slow network) is not a dead
+                // channel; jump back to the live edge on the same link instead of giving the channel up.
+                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                    runCatching {
+                        player.seekToDefaultPosition()
+                        player.prepare()
+                    }
+                    return
+                }
                 latestOnError.value()
             }
         }
@@ -1563,6 +1576,45 @@ internal fun rememberLivePlayer(preview: LivePreview, onError: () -> Unit): Live
             player.setMediaItem(MediaItem.fromUri(playing.url))
             player.prepare()
             player.playWhenReady = true
+            // Noble fork (23 Dec, "reconnect when a live channel freezes"): a watchdog for this channel. The picture
+            // stuck for LIVE_STALL_MS (buffering, or "playing" with the clock not moving, or the stream ended) means
+            // the provider's connection dropped: reconnect to the same link. Three reconnects in a row without a
+            // minute of good playing hand over to the usual error path (backup feed, then the error).
+            var lastPos = -1L
+            var stuckMs = 0L
+            var goodMs = 0L
+            var reconnects = 0
+            while (true) {
+                kotlinx.coroutines.delay(LIVE_WATCH_STEP_MS)
+                if (!player.playWhenReady) { stuckMs = 0L; continue }
+                val state = player.playbackState
+                val pos = player.currentPosition
+                val moving = state == Player.STATE_READY && player.isPlaying && pos != lastPos
+                lastPos = pos
+                if (moving) {
+                    stuckMs = 0L
+                    goodMs += LIVE_WATCH_STEP_MS
+                    if (goodMs >= 60_000L) reconnects = 0
+                    continue
+                }
+                if (state == Player.STATE_IDLE) { stuckMs = 0L; continue } // an error is being handled
+                goodMs = 0L
+                stuckMs += LIVE_WATCH_STEP_MS
+                if (stuckMs < LIVE_STALL_MS && state != Player.STATE_ENDED) continue
+                stuckMs = 0L
+                if (reconnects >= 3) {
+                    android.util.Log.w("NobleLive", "Live stall: 3 reconnects failed, handing over")
+                    latestOnError.value()
+                    break
+                }
+                reconnects++
+                android.util.Log.w("NobleLive", "Live stall (state=$state): reconnect $reconnects")
+                runCatching {
+                    player.setMediaItem(MediaItem.fromUri(playing.url))
+                    player.prepare()
+                    player.playWhenReady = true
+                }
+            }
         }
     }
     return live
