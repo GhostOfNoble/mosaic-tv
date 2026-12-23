@@ -35,7 +35,8 @@ test("settings the TV shows sync under the Android TV keys", () => {
       post_play_movie_threshold_percent: 85,
       stream_auto_play_next_episode_fallback_enabled: false,
       preload_next_episode_sources: true,
-      stream_auto_play_fallback_on_failure: true,
+      stream_auto_play_mode: "MANUAL",
+      stream_auto_play_fallback_on_failure: false,
       stream_auto_play_fallback_max_sources: 99,
       stream_auto_play_fallback_startup_timeout_seconds: 20
     }),
@@ -53,9 +54,11 @@ test("settings the TV shows sync under the Android TV keys", () => {
   assert.equal(player.post_play_movie_threshold_percent, 85);
   assert.equal(player.stream_auto_play_next_episode_fallback_enabled, false);
   assert.equal(player.preload_next_episode_sources, true);
-  assert.equal(player.stream_auto_play_fallback_on_failure, true);
+  for (const key of ["stream_auto_play_mode", "stream_auto_play_fallback_on_failure"]) {
+    assert.equal(key in player, false, "Mosaic keeps one-press play on the device");
+  }
+  assert.equal(PlayerSettingsStore.get().streamAutoPlayMode, "FIRST_STREAM");
   assert.equal(player.stream_auto_play_fallback_max_sources, 10, "clamped to Android's 1-10");
-  assert.equal(player.stream_auto_play_fallback_startup_timeout_seconds, 20);
   assert.equal("chapter_title_enabled" in player, false, "Android keeps it on the device");
   assert.equal(PlayerSettingsStore.get().subtitleStyle.shadowEnabled, true);
 

@@ -77,7 +77,8 @@ export const player_settings = {
       next_episode_threshold_mode: normalizeNextEpisodeThresholdModeForSync(settings.nextEpisodeThresholdMode),
       next_episode_threshold_percent_v2: normalizeHalfStepForSync(settings.nextEpisodeThresholdPercent, 97, 100, 99),
       next_episode_threshold_minutes_before_end_v2: normalizeHalfStepForSync(settings.nextEpisodeThresholdMinutesBeforeEnd, 0, 3.5, 2),
-      stream_auto_play_mode: String(settings.streamAutoPlayMode || "MANUAL"),
+      // Mosaic plays on one press. How it picks a source (mode, fallback, wait) stays on this device,
+      // so the account's official Nuvio app keeps its own choice.
       stream_auto_play_source: String(settings.streamAutoPlaySource || "ALL_SOURCES"),
       stream_auto_play_selected_addons: Array.isArray(settings.streamAutoPlaySelectedAddons) ? settings.streamAutoPlaySelectedAddons : [],
       stream_auto_play_selected_plugins: Array.isArray(settings.streamAutoPlaySelectedPlugins)
@@ -96,9 +97,7 @@ export const player_settings = {
       post_play_movie_threshold_percent: normalizePostPlayMovieThreshold(settings.postPlayMovieThresholdPercent),
       stream_auto_play_next_episode_fallback_enabled: settings.streamAutoPlayNextEpisodeFallbackEnabled !== false,
       preload_next_episode_sources: settings.preloadNextEpisodeSources === true,
-      stream_auto_play_fallback_on_failure: settings.streamAutoPlayFallbackOnFailure === true,
-      stream_auto_play_fallback_max_sources: settings.streamAutoPlayFallbackMaxSources,
-      stream_auto_play_fallback_startup_timeout_seconds: settings.streamAutoPlayFallbackStartupTimeoutSeconds
+      stream_auto_play_fallback_max_sources: settings.streamAutoPlayFallbackMaxSources
     };
   },
   project(rawFeature = {}) {
@@ -142,8 +141,7 @@ export const player_settings = {
       "subtitle_shadow_enabled",
       "post_play_recommendations_enabled",
       "stream_auto_play_next_episode_fallback_enabled",
-      "preload_next_episode_sources",
-      "stream_auto_play_fallback_on_failure"
+      "preload_next_episode_sources"
     ].forEach((key) => {
       if (booleanOrNull(raw[key]) != null) {
         projected[key] = Boolean(raw[key]);
@@ -161,8 +159,7 @@ export const player_settings = {
       "subtitle_shadow_opacity",
       "subtitle_shadow_size",
       "post_play_movie_threshold_percent",
-      "stream_auto_play_fallback_max_sources",
-      "stream_auto_play_fallback_startup_timeout_seconds"
+      "stream_auto_play_fallback_max_sources"
     ].forEach((key) => {
       if (numberOrNull(raw[key]) != null) {
         projected[key] = Math.trunc(Number(raw[key]));
@@ -171,7 +168,7 @@ export const player_settings = {
     if (numberOrNull(raw.subtitle_vertical_offset) != null) {
       projected.subtitle_vertical_offset = normalizeSubtitleVerticalOffset(raw.subtitle_vertical_offset);
     }
-    ["stream_auto_play_mode", "stream_auto_play_source", "stream_auto_play_regex"].forEach((key) => {
+    ["stream_auto_play_source", "stream_auto_play_regex"].forEach((key) => {
       if (raw[key] != null) {
         projected[key] = String(raw[key]);
       }
@@ -302,8 +299,7 @@ export const player_settings = {
       exo_chapters_enabled: "chaptersEnabled",
       post_play_recommendations_enabled: "postPlayRecommendationsEnabled",
       stream_auto_play_next_episode_fallback_enabled: "streamAutoPlayNextEpisodeFallbackEnabled",
-      preload_next_episode_sources: "preloadNextEpisodeSources",
-      stream_auto_play_fallback_on_failure: "streamAutoPlayFallbackOnFailure"
+      preload_next_episode_sources: "preloadNextEpisodeSources"
     };
     Object.entries(playerBooleanFields).forEach(([key, field]) => {
       if (booleanOrNull(raw[key]) != null) partial[field] = Boolean(raw[key]);
@@ -312,8 +308,7 @@ export const player_settings = {
     // The store clamps these to Android's ranges.
     const playerNumberFields = {
       post_play_movie_threshold_percent: "postPlayMovieThresholdPercent",
-      stream_auto_play_fallback_max_sources: "streamAutoPlayFallbackMaxSources",
-      stream_auto_play_fallback_startup_timeout_seconds: "streamAutoPlayFallbackStartupTimeoutSeconds"
+      stream_auto_play_fallback_max_sources: "streamAutoPlayFallbackMaxSources"
     };
     Object.entries(playerNumberFields).forEach(([key, field]) => {
       if (numberOrNull(raw[key]) != null) partial[field] = Math.trunc(Number(raw[key]));
@@ -353,9 +348,6 @@ export const player_settings = {
       numberOrNull(raw.next_episode_threshold_minutes_before_end_v2) ?? numberOrNull(raw.next_episode_threshold_minutes_before_end);
     if (thresholdMinutes != null) {
       partial.nextEpisodeThresholdMinutesBeforeEnd = normalizeHalfStepForSync(thresholdMinutes, 0, 3.5, 2);
-    }
-    if (raw.stream_auto_play_mode != null) {
-      partial.streamAutoPlayMode = String(raw.stream_auto_play_mode);
     }
     if (raw.stream_auto_play_source != null) {
       partial.streamAutoPlaySource = String(raw.stream_auto_play_source);

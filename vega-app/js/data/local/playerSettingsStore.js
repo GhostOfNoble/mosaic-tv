@@ -97,7 +97,7 @@ const DEFAULTS = {
   persistAudioAmplification: false,
   // Auto stream selection (matches the Android TV app). When the mode is not
   // MANUAL, pressing play auto-selects a stream and plays it after a countdown.
-  streamAutoPlayMode: "MANUAL",
+  streamAutoPlayMode: "FIRST_STREAM",
   streamAutoPlaySource: "ALL_SOURCES",
   streamAutoPlaySelectedAddons: [],
   streamAutoPlaySelectedPlugins: [],
@@ -110,10 +110,26 @@ const DEFAULTS = {
   // Android "Fallback to next matching source on failure" (synced like Android).
   streamAutoPlayNextEpisodeFallbackEnabled: true,
   preloadNextEpisodeSources: false,
-  streamAutoPlayFallbackOnFailure: false,
+  streamAutoPlayFallbackOnFailure: true,
   streamAutoPlayFallbackMaxSources: SOURCE_FALLBACK_MAX_SOURCES_DEFAULT,
-  streamAutoPlayFallbackStartupTimeoutSeconds: SOURCE_STARTUP_TIMEOUT_SECONDS_DEFAULT
+  // A large film can need more than Nuvio's 15 seconds to open on a Fire TV Stick.
+  streamAutoPlayFallbackStartupTimeoutSeconds: 40,
+  mosaicOnePressPlay: true
 };
+
+// Profiles saved before one-press play hold Nuvio's "pick a source by hand". They get Mosaic's
+// defaults once; whatever is chosen in Settings after that stays.
+function withOnePressPlay(settings) {
+  if (settings.mosaicOnePressPlay === true) return settings;
+  return {
+    ...settings,
+    streamAutoPlayMode: DEFAULTS.streamAutoPlayMode,
+    streamAutoPlayFallbackOnFailure: DEFAULTS.streamAutoPlayFallbackOnFailure,
+    streamAutoPlayFallbackStartupTimeoutSeconds:
+      DEFAULTS.streamAutoPlayFallbackStartupTimeoutSeconds,
+    mosaicOnePressPlay: true
+  };
+}
 
 // Android keeps the tolerance only once the viewer picks one and otherwise uses its 300 ms
 // default. Smart stored the old 0 ms default with every settings write, so a 0 nobody chose
@@ -295,7 +311,7 @@ export function normalizePlayerSettings(settings = {}) {
     addonSubtitleStartupModeAutoPreferred: _removedAutoPreferred,
     forceDtsTrueHdAudio: _removedAudioOverride,
     ...persistentSettings
-  } = settings || {};
+  } = withOnePressPlay(settings || {});
   const subtitleStyle = {
     ...DEFAULTS.subtitleStyle,
     ...(persistentSettings.subtitleStyle || {})
