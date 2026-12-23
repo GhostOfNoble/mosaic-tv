@@ -18,6 +18,7 @@ Latest release: **noble.34** (5 Dec 2026), signed off on the TV 23 Dec. **noble.
 - **Live stream reconnects** when it freezes part-way. S-M.
 - **Back from the player** lands on the Episodes list.
 - **From official Nuvio** (Nabil's yes, 23 Dec): TrueHD crash fixed on the Fire Stick (ceb66b369), steadier seeking (23cca335e), outro times past the end ignored (7154bd05f), bad auto-play filter no longer crashes (b7c9c8b84), profile switch race (c985ced69).
+- **Design pieces approved 23 Dec:** readable Settings (bigger descriptions, labels at least 12 sp, shorter Mum mode texts, one-line add-on info); Mosaic letter profile pictures; gold Watchlist bookmark on Home posters; gold stars on big calendar days.
 
 ## Next fix (nothing starts until Nabil says yes)
 - Nothing waiting.
@@ -28,7 +29,7 @@ Latest release: **noble.34** (5 Dec 2026), signed off on the TV 23 Dec. **noble.
 - Opening Mosaic when the Fire Stick turns on: the switch exists; needs testing on her stick. S.
 
 **Look and feel**
-- Readability: bigger Settings descriptions and badges, shorter descriptions, tidier Add-ons lines, clearer button hints in Customise (5 small items). S each, nice-to-have.
+- Readability: clearer button hints in Customise (the rest is in noble.35). S, nice-to-have.
 - Better profile avatars. M, nice-to-have.
 
 **Live TV**
