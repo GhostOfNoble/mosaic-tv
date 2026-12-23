@@ -8,6 +8,7 @@ version=$(node -p "require('../package.json').version")
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
 bash prepare-vega-shaka.sh
 bash prepare-vega-engine.sh "$arch"
+node patch-vega-mediabunny.mjs
 cd ../vega
 cp "engine/native/$arch/local/LICENSES.txt" assets/Nuvio-Usenet-LICENSES.txt
 # Keep the tracked template unchanged between releases.
