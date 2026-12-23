@@ -1454,6 +1454,8 @@ private fun PlayerScreenContent(
                 reportId = uiState.playbackIssueReportId,
                 reportError = uiState.playbackIssueReportError,
                 onReport = { viewModel.onEvent(PlayerEvent.OnReportPlaybackIssue) },
+                // Noble fork (5 Dec, dead source on resume): a way to pick another source right here.
+                onChooseSource = if (uiState.isLive) null else ({ viewModel.onEvent(PlayerEvent.OnChooseSourceAfterError) }),
                 onBack = exitPlayerFromError
             )
         }
@@ -3968,19 +3970,26 @@ private fun ErrorOverlay(
     reportId: String?,
     reportError: String?,
     onReport: () -> Unit,
+    onChooseSource: (() -> Unit)? = null,
     onBack: () -> Unit
 ) {
+    val sourceFocusRequester = remember { FocusRequester() }
     val exitFocusRequester = remember { FocusRequester() }
     val reportFocusRequester = remember { FocusRequester() }
     val mpvFocusRequester = remember { FocusRequester() }
     val onSwitchMpvAction = onSwitchToMpv.takeIf { showSwitchToMpvAction }
-    val targetFocusRequester = if (onSwitchMpvAction != null) mpvFocusRequester else exitFocusRequester
+    val targetFocusRequester = when {
+        onChooseSource != null -> sourceFocusRequester
+        onSwitchMpvAction != null -> mpvFocusRequester
+        else -> exitFocusRequester
+    }
 
     var targetButtonPlaced by remember(onSwitchMpvAction != null) { mutableStateOf(false) }
     var mpvFocused by remember(onSwitchMpvAction != null) { mutableStateOf(false) }
     var reportFocused by remember(onSwitchMpvAction != null) { mutableStateOf(false) }
     var exitFocused by remember(onSwitchMpvAction != null) { mutableStateOf(false) }
-    val hasOverlayFocus = mpvFocused || reportFocused || exitFocused
+    var sourceFocused by remember { mutableStateOf(false) }
+    val hasOverlayFocus = mpvFocused || reportFocused || exitFocused || sourceFocused
 
     LaunchedEffect(targetButtonPlaced, onSwitchMpvAction != null) {
         if (!targetButtonPlaced) return@LaunchedEffect
@@ -4054,6 +4063,17 @@ private fun ErrorOverlay(
                 horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (onChooseSource != null) {
+                    PlayerOverlayButton(
+                        text = stringResource(R.string.noble_choose_another_source),
+                        onClick = onChooseSource,
+                        primary = true,
+                        modifier = Modifier
+                            .focusRequester(sourceFocusRequester)
+                            .onPlaced { targetButtonPlaced = true }
+                            .onFocusChanged { sourceFocused = it.isFocused }
+                    )
+                }
                 if (onSwitchMpvAction != null) {
                     PlayerOverlayButton(
                         text = stringResource(R.string.player_switch_to_mpv),

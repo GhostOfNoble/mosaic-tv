@@ -1639,6 +1639,10 @@ fun PlayerRuntimeController.onEvent(event: PlayerEvent) {
         PlayerEvent.OnShowSourcesPanel -> {
             showSourcesPanel()
         }
+        PlayerEvent.OnChooseSourceAfterError -> {
+            _uiState.update { it.copy(error = null, showLoadingOverlay = false, isBuffering = false) }
+            showSourcesPanel()
+        }
         PlayerEvent.OnDismissSourcesPanel -> {
             dismissSourcesPanel()
         }

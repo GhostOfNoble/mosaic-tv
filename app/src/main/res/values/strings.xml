@@ -3262,4 +3262,5 @@
     <string name="noble_mark_watched_up_to_here">Mark watched up to here</string>
     <string name="noble_mark_season_watched">Mark season as watched</string>
     <string name="noble_mark_season_unwatched">Mark season as unwatched</string>
+    <string name="noble_choose_another_source">Choose another source</string>
 </resources>

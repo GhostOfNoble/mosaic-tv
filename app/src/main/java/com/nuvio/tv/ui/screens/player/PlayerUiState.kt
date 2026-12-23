@@ -350,6 +350,8 @@ sealed class PlayerEvent {
     data object OnAutoQualitySelected : PlayerEvent()
     data object OnCancelAutoQualityChange : PlayerEvent()
     data object OnShowSourcesPanel : PlayerEvent()
+    /** Noble fork: "Choose another source" on the error screen: clears the error and opens the Sources panel. */
+    data object OnChooseSourceAfterError : PlayerEvent()
     data object OnDismissSourcesPanel : PlayerEvent()
     data object OnReloadSourceStreams : PlayerEvent()
     data class OnSourceAddonFilterSelected(val addonName: String?) : PlayerEvent()
