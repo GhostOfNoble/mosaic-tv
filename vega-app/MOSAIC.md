@@ -27,3 +27,10 @@ Releases page. `release.yml` doesn't build Vega yet: that waits for the first ve
 
 Install the `.vpkg` with Nuvio TV Installer's local file option. Its Launch, Update, Uninstall and Logs buttons always
 act on Nuvio, not Mosaic.
+
+### Build machine
+
+Upstream builds on macOS. Mosaic builds on Ubuntu x86_64 (`ubuntu-24.04`), which Amazon's Vega SDK also supports.
+That needs three small changes in `scripts/prepare-vega-engine.sh` and `scripts/prepare-vega-local.sh`: the CPU
+count, the `sed` call, and Go, which must already be on `PATH` in the version the script pins. Keep them when
+taking an upstream update. Java must print its version on the first line (unset `JAVA_TOOL_OPTIONS`).
