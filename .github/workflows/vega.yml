@@ -1,6 +1,7 @@
 # Builds Mosaic for Fire TV sticks that run Vega OS (vega-app/). Started by hand only.
 # The package is kept with the run, not on the Releases page: the Android app reads the latest release.
-# GitHub's standard macOS machine is free for a public repository. Based on NuvioTVSmart's own vega.yml.
+# Based on NuvioTVSmart's own vega.yml, moved from macOS to Ubuntu: Amazon's Vega SDK supports both,
+# and GitHub's Mac machines can be out of capacity. Standard machines are free for a public repository.
 name: Build Vega test package
 
 on:
@@ -15,7 +16,7 @@ concurrency:
 
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults:
       run:
@@ -29,14 +30,21 @@ jobs:
         with:
           node-version: 22
 
+      # Must match go_version in vega-app/scripts/prepare-vega-local.sh.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 1.27.2
+          cache: false
+
       - name: Install Vega SDK
         env:
           NONINTERACTIVE: "true"
           VEGA_SDK_VERSION: main@2.0.15159
-          HOMEBREW_NO_AUTO_UPDATE: "1"
+          # The simulator is not needed to build a package.
+          SKIP_VVD_INSTALL: "true"
         run: |
-          test "$(uname -m)" = arm64
-          brew install binutils coreutils gawk findutils grep jq lz4 gnu-sed ninja cmake
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential jq lz4 ninja-build
           curl -fsSL https://sdk-installer.vega.labcollab.net/get_vvm.sh -o "$RUNNER_TEMP/vega.sh"
           echo "817e9d4d6fcee9a48abd9cb292eb5844299b41f8759134b8e64dea69a929186c  $RUNNER_TEMP/vega.sh" | shasum -a 256 -c -
           bash "$RUNNER_TEMP/vega.sh"
@@ -49,7 +57,7 @@ jobs:
           path: |
             vega-app/vega/engine/native
             vega-app/vega/vendor
-          key: vega-native-armv7-2.0.15159-${{ hashFiles('vega-app/scripts/prepare-vega-*.sh', 'vega-app/vega/engine/local/**', 'vega-app/vega/engine/compat/**') }}
+          key: vega-native-linux-armv7-2.0.15159-${{ hashFiles('vega-app/scripts/prepare-vega-*.sh', 'vega-app/vega/engine/local/**', 'vega-app/vega/engine/compat/**') }}
 
       - name: Install packages
         run: |

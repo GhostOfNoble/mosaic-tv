@@ -23,6 +23,8 @@ work=$(mktemp -d)
 trap 'chmod -R u+w "$work"; rm -rf "$work"' EXIT
 go=$(command -v go || true)
 if [[ -z "$go" || "$(GOTOOLCHAIN=local "$go" env GOVERSION)" != "go$go_version" ]]; then
+  # The pinned download is the Mac one; on Linux, put Go on PATH first.
+  if [[ "$(uname -sm)" != "Darwin arm64" ]]; then echo "Go $go_version must be on PATH" >&2; exit 1; fi
   curl -fsSL "https://go.dev/dl/go$go_version.darwin-arm64.tar.gz" -o "$work/go.tar.gz"
   echo "$go_sha256  $work/go.tar.gz" | shasum -a 256 -c -
   tar -xzf "$work/go.tar.gz" -C "$work"
@@ -58,9 +60,10 @@ T
 cmake -S "$engine/third_party/rapidyenc-native" -B "$work/rapidyenc" -DCMAKE_TOOLCHAIN_FILE="$work/toolchain.cmake" \
   -DTARGET_ARCH="$goarch" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DDISABLE_SHARED=ON -DDISABLE_TOOL=ON -DDISABLE_CRC=ON
-cmake --build "$work/rapidyenc" --target rapidyenc_static --parallel "$(sysctl -n hw.ncpu)"
+cmake --build "$work/rapidyenc" --target rapidyenc_static --parallel "$(getconf _NPROCESSORS_ONLN)"
 # The vendored wrapper links prebuilt desktop archives; the shell links the one built here.
-sed -i '' '/^#cgo linux,!android/d' "$engine/third_party/rapidyenc/cgo.go"
+sed -i.orig '/^#cgo linux,!android/d' "$engine/third_party/rapidyenc/cgo.go"
+rm "$engine/third_party/rapidyenc/cgo.go.orig"
 
 mkdir -p "$out"
 (cd "$engine" && env CGO_ENABLED=1 GOOS=linux GOARCH=$goarch GOARM=7 GOTOOLCHAIN=local \

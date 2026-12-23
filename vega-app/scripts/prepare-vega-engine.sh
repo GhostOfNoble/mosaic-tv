@@ -28,7 +28,7 @@ if [[ "$(cat "$native/commit" 2>/dev/null || true)" != "$commit" ]]; then
   resource=$(echo "$toolchain"/$arch/lib/clang/*)
   flags="--target=$triple --sysroot=$sysroot -resource-dir=$resource -fPIC -fstack-protector-strong -fdata-sections -ffunction-sections -Qunused-arguments $arch_flags"
   compat=$module/compat
-  jobs=$(sysctl -n hw.ncpu)
+  jobs=$(getconf _NPROCESSORS_ONLN)
   openssl_version=3.5.7
   openssl_sha256=a8c0d28a529ca480f9f36cf5792e2cd21984552a3c8e4aa11a24aa31aeac98e8
   openssl_source=$deps/sources/openssl-$openssl_version
