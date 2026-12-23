@@ -80,6 +80,8 @@ export function createPlayerScreenMethods30() {
           clearInterval(this.nativePresentationWatchdog);
           return;
         }
+        // The film waits, paused, behind Mosaic's intro.
+        if (this.filmIntroPlaying) return;
         const { time, advancing } = video.nativeClock();
         if (first === null || time < first) first = time;
         runningTicks = advancing || time > first ? runningTicks + 1 : 0;

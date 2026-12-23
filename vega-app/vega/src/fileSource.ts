@@ -1,6 +1,7 @@
 import { replaceSequenceHeader } from "./videoCrop";
 import { NuvioEngine } from "nuvio-engine-vega";
 import { fromByteArray, toByteArray } from "base64-js";
+import { decodeOnce, openStep } from "./openGuard";
 import { audioSupported, missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
 import {
   CustomSource,
@@ -59,7 +60,7 @@ function request(url: string, headers: Record<string, string>, range: string) {
 function body(xhr: XMLHttpRequest) {
   const text = (xhr as any)._response;
   if (typeof text === "string" && text) {
-    const bytes = new Uint8Array(NuvioEngine.decodeBase64(text));
+    const bytes = new Uint8Array(decodeOnce(() => NuvioEngine.decodeBase64(text)));
     if (bytes.length) return bytes;
   }
   return new Uint8Array(xhr.response);
@@ -317,6 +318,12 @@ export class FileSource {
     readonly headers: Record<string, string> = {}
   ) {}
 
+  // A source closed half-way must not leave a step behind.
+  async step(name: string) {
+    if (!this.closed) await openStep(name);
+    if (this.closed) throw new Error("Source closed");
+  }
+
   async open(wantedAudio: number, startAt: number, zoom = 100) {
     const { headers } = this;
     this.input = new Input({
@@ -341,13 +348,16 @@ export class FileSource {
         prefetchProfile: "network"
       })
     });
+    await this.step("tracks");
     const videoTrack = await this.input.getPrimaryVideoTrack();
     if (videoTrack?.codec === "hevc" && missingHevcDecoder()) {
       throw new UnsupportedVideoCodec(
         "HEVC is unavailable on this device. Choose an H.264 source."
       );
     }
+    await this.step("video");
     if (videoTrack) await this.prepareVideo(videoTrack, zoom);
+    await this.step("audio");
     for (const track of await this.input.getAudioTracks()) {
       const codec = (await track.getCodecParameterString()) || track.codec || "";
       const playable =
@@ -368,12 +378,14 @@ export class FileSource {
       ? wantedAudio
       : this.audioTracks.findIndex((entry) => entry.playable);
     if (audioIndex < 0 && this.audioTracks.length) throw new Error("No supported audio track");
+    await this.step("duration");
     // The header is enough; computing it reads the end of the file for every track.
     const duration =
       (await this.input.getDurationFromMetadata()) || (await this.input.computeDuration());
     if (videoTrack) this.pumps.push(new Pump(this, videoTrack, "video"));
     if (audioIndex >= 0)
       this.pumps.push(new Pump(this, this.audioTracks[audioIndex].track, "audio"));
+    await this.step("player");
     this.media = new MediaSource();
     const opened = new Promise<void>((resolve) =>
       this.media.addEventListener("sourceopen", () => resolve())
@@ -385,6 +397,7 @@ export class FileSource {
       if (pump.kind === "video" && !pump.webm) pump.buffer.timestampOffset = -REORDER_MARGIN;
     }
     this.media.duration = duration;
+    await this.step("samples");
     await Promise.all(this.pumps.map((pump) => pump.start(startAt)));
     if (startAt > 0) this.video.currentTime = startAt;
     return audioIndex;

@@ -337,7 +337,14 @@ export const LayoutPreferences = {
   },
 
   get() {
-    const settings = store.get();
+    // Mosaic always uses its own Home and menu. The saved choice is left alone (getForProfile), because it syncs
+    // to the account and official Nuvio reads it too.
+    const settings = {
+      ...store.get(),
+      homeLayout: "modern",
+      modernSidebar: false,
+      collapseSidebar: false
+    };
     applyCardDepthPresentation(settings);
     return settings;
   },

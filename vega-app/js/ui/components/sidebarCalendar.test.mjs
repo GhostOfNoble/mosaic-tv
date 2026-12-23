@@ -5,23 +5,31 @@ import {
   sidebarItems
 } from "./sidebarNavigationHelpers-01-root-sidebar-items.js";
 
-test("calendar sits between Library and Settings", () => {
+test("the menu is in the Android app's order: Home, Search, Live, Calendar, Library, Settings", () => {
   assert.deepEqual(
     ROOT_SIDEBAR_ITEMS.map((item) => item.action),
-    ["gotoHome", "gotoSearch", "gotoLibrary", "gotoCalendar", "gotoSettings"]
+    ["gotoHome", "gotoSearch", "gotoLive", "gotoCalendar", "gotoLibrary", "gotoSettings"]
   );
 });
 
 test("hiding the calendar removes only its sidebar entry", () => {
   assert.deepEqual(
     sidebarItems({ hideCalendar: true }).map((item) => item.action),
-    ["gotoHome", "gotoSearch", "gotoLibrary", "gotoSettings"]
+    ["gotoHome", "gotoSearch", "gotoLive", "gotoLibrary", "gotoSettings"]
   );
 });
 
 test("discover keeps its sidebar slot when enabled", () => {
   assert.deepEqual(
     sidebarItems({ discoverLocation: "in_sidebar" }).map((item) => item.action),
-    ["gotoHome", "gotoSearch", "gotoDiscover", "gotoLibrary", "gotoCalendar", "gotoSettings"]
+    [
+      "gotoHome",
+      "gotoSearch",
+      "gotoDiscover",
+      "gotoLive",
+      "gotoCalendar",
+      "gotoLibrary",
+      "gotoSettings"
+    ]
   );
 });

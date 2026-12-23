@@ -14,9 +14,19 @@ const { syncSidebarStateClasses } =
 const { renderModernSidebar } =
   await import("./sidebarNavigationHelpers-02-get-sidebar-avatar-catalog.js");
 
-test("Hide Floating Pill is kept with the modern sidebar", () => {
-  LayoutPreferences.set({ modernSidebar: true, collapseSidebar: true });
-  assert.equal(LayoutPreferences.get().collapseSidebar, true);
+test("Mosaic shows its own menu and leaves the account's saved choice alone", () => {
+  LayoutPreferences.set({ homeLayout: "grid", modernSidebar: true, collapseSidebar: true });
+  const shown = LayoutPreferences.get();
+  assert.deepEqual(
+    [shown.homeLayout, shown.modernSidebar, shown.collapseSidebar],
+    ["modern", false, false]
+  );
+  LayoutPreferences.set({ hideCalendar: true });
+  const saved = LayoutPreferences.getForProfile("1");
+  assert.deepEqual(
+    [saved.homeLayout, saved.modernSidebar, saved.collapseSidebar],
+    ["grid", true, true]
+  );
 });
 
 test("Hide Floating Pill removes the pill and keeps the sidebar panel", () => {

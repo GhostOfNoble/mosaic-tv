@@ -2,7 +2,7 @@ import { NuvioEngine } from "nuvio-engine-vega";
 import { resolveAspectScale, handleCompanionRequest, setNativeBridge } from "../companion/bundle";
 import { cancelPluginFetch, pluginFetch } from "./pluginFetch";
 import { handleTorrentRequest, isTorrentRequest } from "./torrentEngine";
-import { NativePlayer, type Scaling } from "./nativePlayer";
+import { NativePlayer, type Scaling, type VideoWindow } from "./nativePlayer";
 import { missingHevcDecoder } from "./videoCapabilities";
 import React from "react";
 import {
@@ -29,6 +29,7 @@ export function App() {
   const web = React.useRef<any>(null);
   const [video, setVideo] = React.useState<any>(null);
   const [scaling, setScaling] = React.useState<Scaling>("ORIGINAL");
+  const [place, setPlace] = React.useState<VideoWindow | null>(null);
   const [ratio, setRatio] = React.useState(0);
   const { width, height } = useWindowDimensions();
   const { scaleX, scaleY } = resolveAspectScale(scaling, width / height, ratio);
@@ -52,7 +53,8 @@ export function App() {
           } catch {
             return false;
           }
-        }
+        },
+        setPlace
       )
   );
   const [field, setField] = React.useState<any>(null);
@@ -122,7 +124,18 @@ export function App() {
       {video && (
         <KeplerVideoSurfaceView
           ref={surface}
-          style={{ zIndex: 0, width, height }}
+          style={
+            place
+              ? {
+                  zIndex: 0,
+                  position: "absolute",
+                  left: place.left * width,
+                  top: place.top * height,
+                  width: place.width * width,
+                  height: place.height * height
+                }
+              : { zIndex: 0, width, height }
+          }
           scalingmode={scaling === "STRETCH" ? "strech" : scaleX > 1 || scaleY > 1 ? "fill" : "fit"}
           onSurfaceViewCreated={(handle) => {
             handleRef.current = handle;

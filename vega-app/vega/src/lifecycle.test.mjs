@@ -4,7 +4,8 @@ import { build } from "esbuild";
 
 // Use the real session queue with a single decoder and no device dependencies.
 const stubs = {
-  "nuvio-engine-vega": "export const NuvioEngine = { resumePoint: () => 0 };",
+  "nuvio-engine-vega":
+    "export const NuvioEngine = { resumePoint: () => 0, openStep: (step) => { const last = globalThis.__step || ''; globalThis.__step = step; return last; } };",
   "@amazon-devices/react-native-w3cmedia": `
     export class VideoPlayer {
       paused = true; readyState = 3; currentTime = 0; duration = 1800;
@@ -515,4 +516,22 @@ test("choosing audio keeps the open file when the track fits, and ignores the cu
   assert.notEqual(session.file, file);
   player.close();
   await player.queue;
+});
+
+test("play after a pause is never lost while the player has announced nothing", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const player = new NativePlayer(
+    () => {},
+    () => {},
+    () => {}
+  );
+  player.handle({ op: "open", session: 9, url: "https://example.test/movie.mkv", rate: 1 });
+  await player.queue;
+  const { video } = player.session;
+  video.readyState = 0;
+  player.handle({ op: "play", session: 9 });
+  assert.equal(video.paused, false);
+  player.handle({ op: "pause", session: 9 });
+  player.handle({ op: "play", session: 9 });
+  assert.equal(video.paused, false);
 });

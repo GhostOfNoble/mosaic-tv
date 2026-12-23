@@ -1,3 +1,4 @@
+import { createFilmIntro } from "../../mosaic/mosaicFilmIntro.js";
 import { StreamInfoMethods } from "./streamInfoOverlay.js";
 import { PlayerStatsHudMethods } from "./playerStatsHud.js";
 import { createPlayerScreenMethods01 } from "./playerScreenMethods-01-mount.js";
@@ -80,7 +81,7 @@ import { createPlayerScreenMethods77 } from "./playerScreenMethods-77-episode-op
 
 import { createPlayerPartyMethods } from "./playerParty.js";
 export * from "./playerScreenContext.js";
-export const PlayerScreen = {
+const nuvioPlayer = {
   ...StreamInfoMethods,
   ...PlayerStatsHudMethods,
   ...createPlayerScreenMethods01(),
@@ -162,3 +163,5 @@ export const PlayerScreen = {
   ...createPlayerScreenMethods77(),
   ...createPlayerPartyMethods()
 };
+
+export const PlayerScreen = { ...nuvioPlayer, ...createFilmIntro(nuvioPlayer) };

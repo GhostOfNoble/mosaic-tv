@@ -16,9 +16,12 @@ import {
   setAdaptiveAudioSink
 } from "./adaptiveAudioMeter";
 import { FileSource } from "./fileSource";
+import { frozenStep, openEnded } from "./openGuard";
 import { getShaka } from "./shaka";
 
 export type Scaling = string;
+// Parts of the screen, 0 to 1.
+export type VideoWindow = { left: number; top: number; width: number; height: number };
 type Headers = Record<string, string>;
 type Track = { label: string; language: string; codec: string; enabled: boolean };
 type AudioDelay = { delayMs: number; language: string | null } | null;
@@ -49,6 +52,8 @@ class Session {
   adaptiveMeter: AdaptiveAudioMeter | null = null;
   adaptive: any = null;
   closed = false;
+  // The source has been handed to the player, which may not have announced it.
+  loaded = false;
   wantsPlay = false;
   started = false;
   seekTo: number | null = null;
@@ -191,7 +196,7 @@ class Session {
       this.report("timeupdate");
     }, 250);
     const kind = adaptiveKind(this.url, this.mimeType);
-    if (kind) await this.openAdaptive(MIME[kind]);
+    if (kind) await this.openAdaptive(MIME[kind]).then(() => (this.loaded = true));
     else await this.openFile(this.resumeAt ?? 0);
     if (this.closed) return;
     this.video.playbackRate = this.rate;
@@ -301,23 +306,37 @@ class Session {
     });
   }
 
+  openUrl() {
+    this.file = null;
+    // The native player rejects the source when the header list is empty.
+    const headers = Object.keys(this.headers).length ? this.headers : null;
+    this.video.setSrcWithCustomHeaders(this.url, headers);
+    this.video.load();
+  }
+
   async openFile(startAt: number) {
+    this.loaded = false;
+    await this.readFile(startAt);
+    this.loaded = true;
+  }
+
+  async readFile(startAt: number) {
+    // Reading a file froze the app last time: let the player open this one.
+    if (frozenStep()) return this.openUrl();
     const file = (this.file = new FileSource(this.video, this.url, this.headers));
     file.onError = (error) => this.fail(error);
     try {
       this.audio = await file.open(this.audio, startAt, this.zoom);
+      openEnded("ready");
       if (this.sampling && !this.closed) file.measure(true, startAt);
     } catch (error) {
+      openEnded("failed");
       file.close();
       if (this.closed) return;
       if (this.started || error instanceof UnsupportedVideoCodec) throw error;
       // Containers or servers the reader cannot handle: let the player try the URL.
       console.warn("File reader unavailable", String((error as any)?.message || error));
-      this.file = null;
-      // The native player rejects the source when the header list is empty.
-      const headers = Object.keys(this.headers).length ? this.headers : null;
-      this.video.setSrcWithCustomHeaders(this.url, headers);
-      this.video.load();
+      this.openUrl();
     }
   }
 
@@ -343,7 +362,7 @@ class Session {
 
   play() {
     this.wantsPlay = true;
-    if (this.video?.readyState > 0) this.start();
+    if (this.loaded || this.video?.readyState > 0) this.start();
   }
 
   pause() {
@@ -418,7 +437,8 @@ export class NativePlayer {
     readonly send: Send,
     readonly onVideo: (video: any) => void,
     readonly onScaling: (scaling: Scaling) => void,
-    readonly setViewport?: (zoom: number) => boolean | undefined
+    readonly setViewport?: (zoom: number) => boolean | undefined,
+    readonly onWindow?: (place: VideoWindow | null) => void
   ) {}
 
   run(session: Session, task: () => Promise<unknown>) {
@@ -434,6 +454,7 @@ export class NativePlayer {
     if (!session) return;
     this.session = null;
     session.closed = true;
+    openEnded("closed");
     if (session.viewportZoom !== 100) this.setViewport?.(100);
     this.onVideo(null);
     // Ends a load that is still waiting for the network.
@@ -559,6 +580,7 @@ export class NativePlayer {
       if (!this.background) this.run(session, () => session.open(this.onVideo));
       return;
     }
+    if (message.op === "window") return this.onWindow?.(message.rect || null);
     const session = this.session;
     if (!session || session.id !== message.session) return;
     switch (message.op) {

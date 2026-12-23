@@ -5,6 +5,7 @@ import { SupportersContributorsScreen } from "../screens/supporters/supportersCo
 import { MetaDetailsScreen } from "../screens/detail/metaDetailsScreen.js";
 import { StreamScreen } from "../screens/stream/streamScreen.js";
 import { LibraryScreen } from "../screens/library/libraryScreen.js";
+import { MosaicLiveScreen } from "../mosaic/mosaicLiveScreen.js";
 import { CalendarScreen } from "../screens/calendar/calendarScreen.js";
 import { SearchScreen } from "../screens/search/searchScreen.js";
 import { DiscoverScreen } from "../screens/search/discoverScreen.js";
@@ -48,6 +49,10 @@ export function createStreamRoute() {
 
 export function createLibraryRoute() {
   return LibraryScreen;
+}
+
+export function createLiveRoute() {
+  return MosaicLiveScreen;
 }
 
 export function createCalendarRoute() {

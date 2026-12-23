@@ -30,8 +30,9 @@ await cp(
 );
 // Nuvio's own icons, banners and launch films are not used by Mosaic: keep them out of its package.
 const brand = new URL("assets/brand/", assets);
+const mosaicBrand = ["app_logo_wordmark.png", "page_majorelle.webp"];
 for (const name of await readdir(brand)) {
-  if (name !== "app_logo_wordmark.png") await rm(new URL(name, brand));
+  if (!mosaicBrand.includes(name)) await rm(new URL(name, brand));
 }
 const syncWorker = new URL("assets/runtime/subtitle-autosync-worker.js", assets);
 const syncSource = await readFile(syncWorker, "utf8");

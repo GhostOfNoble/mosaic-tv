@@ -3,6 +3,7 @@ export const SIDEBAR_ROOT_ROUTES = new Set([
   "search",
   "library",
   "calendar",
+  "live",
   "settings",
   "discover"
 ]);

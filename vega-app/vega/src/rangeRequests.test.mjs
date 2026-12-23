@@ -38,7 +38,7 @@ const opened = [];
 globalThis.__opened = opened;
 const stubs = {
   "nuvio-engine-vega":
-    "export const NuvioEngine = { resumePoint: () => 0, decodeBase64: (text) => { globalThis.__decoded = text; return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer; } };",
+    "export const NuvioEngine = { resumePoint: () => 0, openStep: (step) => { const last = globalThis.__step || ''; globalThis.__step = step; return last; }, decodeBase64: (text) => { globalThis.__decoded = text; return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer; } };",
   "@amazon-devices/react-native-w3cmedia": `
     export class MediaSource {}
     export class VideoPlayer {
@@ -105,7 +105,9 @@ async function open(t, statuses, headers) {
   await player.queue;
   player.close();
   await player.queue;
-  return warnings.calls.map(({ arguments: args }) => args.join(" "));
+  return warnings.calls
+    .map(({ arguments: args }) => args.join(" "))
+    .filter((line) => !line.startsWith("Mosaic open "));
 }
 
 test("the file reader follows redirects that report their own headers", async (t) => {
@@ -117,6 +119,29 @@ test("a server without ranges is reported and opened by URL", async (t) => {
   const warnings = await open(t, [302, 200], {});
   assert.deepEqual(warnings, ["File reader unavailable HTTP 200"]);
   assert.deepEqual(opened, [["https://example.test/a", null]]);
+});
+
+test("a film that froze the app opens in the native player on the next start", async (t) => {
+  assert.equal(globalThis.__step, "");
+  globalThis.__step = "tracks";
+  const { NativePlayer: Restarted } = await import(
+    "data:text/javascript;base64," +
+      Buffer.from(`${outputFiles[0].text}\n// restarted`).toString("base64")
+  );
+  hops = [206];
+  opened.length = 0;
+  globalThis.__size = 0;
+  const warnings = t.mock.method(console, "warn", () => {}).mock;
+  const nothing = () => {};
+  const player = new Restarted(nothing, nothing, nothing);
+  player.handle({ op: "open", session: 1, url: "https://example.test/a", headers: {}, rate: 1 });
+  await player.queue;
+  player.close();
+  await player.queue;
+  assert.equal(globalThis.__size, 0);
+  assert.deepEqual(opened, [["https://example.test/a", null]]);
+  assert.deepEqual(warnings.calls[0].arguments, ["Mosaic froze last time at", "tracks"]);
+  assert.equal(globalThis.__step, "");
 });
 
 test("declared headers still reach the native player", async (t) => {

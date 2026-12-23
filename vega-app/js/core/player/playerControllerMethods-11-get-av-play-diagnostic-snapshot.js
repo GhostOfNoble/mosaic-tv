@@ -1,4 +1,5 @@
 import * as internals from "./playerController.js";
+import { LiveContent } from "../live/liveContent.js";
 
 export function createPlayerControllerMethods11() {
   const { Platform, HLS_BUFFER_STALL_WARNING_DELAY_MS, TRANSIENT_HLS_BUFFER_ERROR_DETAILS } = internals;
@@ -222,7 +223,8 @@ export function createPlayerControllerMethods11() {
         normalized === "live" ||
         normalized === "tvchannel" ||
         normalized === "stream" ||
-        (normalized === "tv" && !hasEpisodeIdentity)
+        (normalized === "tv" && !hasEpisodeIdentity) ||
+        (itemType === this.currentItemType && LiveContent.isLive(this.currentItemId, normalized))
       );
     },
     isTizenHlsSource(url, sourceType = null) {

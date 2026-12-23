@@ -201,6 +201,8 @@ export function installVegaVideoElement(video) {
   video.logNative = (text) =>
     globalThis.ReactNativeWebView.postMessage(JSON.stringify({ type: "log", text }));
   video.setNativeAspect = (mode) => source && post("aspect", { mode });
+  // The Live screen shows the picture in a small window; null is the whole screen.
+  video.setNativeWindow = (rect) => post("window", { rect });
   video.load = () => {};
   video.removeAttribute = (name) => {
     if (name === "src") {
