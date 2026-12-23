@@ -19,6 +19,7 @@ import {
 } from "./core/diagnostics/framePaceDiagnostics.js";
 import { detailWatchedEnrichmentService } from "./data/repository/detailWatchedEnrichmentService.js";
 import { HomeScreen, NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
+import { startLiveReminders } from "./ui/mosaic/mosaicLiveReminders.js";
 import { FocusEngine } from "./ui/navigation/focusEngine.js";
 import { PlayerController } from "./core/player/playerController.js";
 import { AuthManager } from "./core/auth/authManager.js";
@@ -1010,6 +1011,7 @@ async function bootstrapApp() {
   MediaServerSyncService.start();
   AmbientMode.start();
   FocusEngine.init();
+  startLiveReminders();
   setupProviderCredentialForegroundLifecycle();
   setupTizenPlaybackLifecycle();
   setupTizenAppControlLifecycle();

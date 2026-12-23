@@ -21,6 +21,8 @@ const COMMON_PREFIXES = [
 
 let idPrefixes = [...FIXED_PREFIXES];
 let addonBaseUrls = new Set();
+// As installed: addresses can hold capital letters that matter.
+let liveAddonUrls = [];
 
 const lower = (value) =>
   String(value ?? "")
@@ -46,6 +48,10 @@ export const LiveContent = {
     return lower(addonId).startsWith(LIVE_ADDON_ID_PREFIX);
   },
 
+  addonBaseUrls() {
+    return liveAddonUrls;
+  },
+
   updateInstalledAddons(addons = []) {
     const live = addons.filter((addon) => this.isLiveAddonId(addon?.id));
     const declared = live
@@ -55,6 +61,7 @@ export const LiveContent = {
           prefix.length >= 2 && !COMMON_PREFIXES.some((common) => prefix.startsWith(common))
       );
     idPrefixes = [...new Set([...FIXED_PREFIXES, ...declared])];
+    liveAddonUrls = live.map((addon) => addon.baseUrl).filter(Boolean);
     addonBaseUrls = new Set(live.map((addon) => normalizeUrl(addon.baseUrl)).filter(Boolean));
   },
 

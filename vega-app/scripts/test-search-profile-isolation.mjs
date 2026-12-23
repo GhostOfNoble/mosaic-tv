@@ -77,6 +77,7 @@ async function setup(platform = "browser") {
     "Stream",
     "Library",
     "Calendar",
+    "Live",
     "Search",
     "Discover",
     "CastDetail",

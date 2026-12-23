@@ -20,6 +20,8 @@ import { frozenStep, openEnded } from "./openGuard";
 import { getShaka } from "./shaka";
 
 export type Scaling = string;
+// Parts of the screen, 0 to 1.
+export type VideoWindow = { left: number; top: number; width: number; height: number };
 type Headers = Record<string, string>;
 type Track = { label: string; language: string; codec: string; enabled: boolean };
 type AudioDelay = { delayMs: number; language: string | null } | null;
@@ -435,7 +437,8 @@ export class NativePlayer {
     readonly send: Send,
     readonly onVideo: (video: any) => void,
     readonly onScaling: (scaling: Scaling) => void,
-    readonly setViewport?: (zoom: number) => boolean | undefined
+    readonly setViewport?: (zoom: number) => boolean | undefined,
+    readonly onWindow?: (place: VideoWindow | null) => void
   ) {}
 
   run(session: Session, task: () => Promise<unknown>) {
@@ -577,6 +580,7 @@ export class NativePlayer {
       if (!this.background) this.run(session, () => session.open(this.onVideo));
       return;
     }
+    if (message.op === "window") return this.onWindow?.(message.rect || null);
     const session = this.session;
     if (!session || session.id !== message.session) return;
     switch (message.op) {
