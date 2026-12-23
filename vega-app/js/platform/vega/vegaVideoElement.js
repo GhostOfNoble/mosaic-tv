@@ -36,6 +36,7 @@ export function installVegaVideoElement(video) {
   let source = "";
   let state = emptyState();
   let seekTarget = null;
+  let seekAt = 0;
   let rate = 1;
   let volume = 1;
   let muted = false;
@@ -131,6 +132,7 @@ export function installVegaVideoElement(video) {
       const time = Math.max(0, Number(value) || 0);
       if (!source) return;
       seekTarget = time;
+      seekAt = Date.now();
       state.ended = false;
       emit("seeking");
       post("seek", { time });
@@ -194,6 +196,10 @@ export function installVegaVideoElement(video) {
     emit("loadstart");
     return true;
   };
+  // The position the player last reported, even while a seek is unconfirmed.
+  video.nativeClock = () => ({ time: state.time, advancing: state.advancing });
+  video.logNative = (text) =>
+    globalThis.ReactNativeWebView.postMessage(JSON.stringify({ type: "log", text }));
   video.setNativeAspect = (mode) => source && post("aspect", { mode });
   video.load = () => {};
   video.removeAttribute = (name) => {
@@ -242,7 +248,16 @@ export function installVegaVideoElement(video) {
       seekTarget = null;
     }
     if (event === "timeupdate") {
-      if (seekTarget === null) emit(event);
+      if (seekTarget !== null) {
+        // The "seeked" report can go missing. A moving clock near the target, or
+        // still moving well after the request, means the seek is over.
+        const waited = Date.now() - seekAt;
+        const near = Math.abs(state.time - seekTarget) < 3;
+        if (!state.advancing || waited < (near ? 1000 : 8000)) return;
+        seekTarget = null;
+        emit("seeked");
+      }
+      emit(event);
       return;
     }
     if (!RELAYED_EVENTS.has(event)) return;

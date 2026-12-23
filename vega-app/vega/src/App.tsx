@@ -92,6 +92,8 @@ export function App() {
       return;
     }
     if (message?.type === "player") return player.handle(message);
+    if (message?.type === "log")
+      return console.warn("Mosaic page", String(message.text).slice(0, 500));
     if (message?.type === "keyboard") return setField(message);
     if (message?.type === "exit") return BackHandler.exitApp();
     if (typeof message?.id !== "string") return;

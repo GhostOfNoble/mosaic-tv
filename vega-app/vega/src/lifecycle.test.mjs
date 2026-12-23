@@ -438,3 +438,81 @@ test("the add-on audio delay moves only the separate track in its language", asy
   assert.deepEqual(italian.moved, [-1.5]);
   assert.deepEqual(english.moved, []);
 });
+
+test("a film or channel that never announces its start still reaches the page", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  for (const silent of [false, true]) {
+    const sent = [];
+    const player = new NativePlayer(
+      (_session, message) => sent.push(message),
+      () => {},
+      () => {}
+    );
+    player.handle({ op: "open", session: 1, url: "https://example.test/a.mkv", rate: 1 });
+    await player.queue;
+    const { session } = player;
+    session.video.readyState = silent ? 0 : 2;
+    if (silent) session.file = null;
+    player.handle({ op: "play", session: 1 });
+    session.video.paused = false;
+    for (let tick = 0; tick < 60; tick += 1) {
+      if (!silent) session.video.currentTime += 0.25;
+      t.mock.timers.tick(250);
+    }
+    assert.equal(sent.filter(({ event }) => event === "playing").length, 1);
+    const { state } = sent.at(-1);
+    assert.equal(state.advancing, true);
+    assert.equal(state.readyState, 3);
+    assert.ok(state.time > 10);
+    player.close();
+    await player.queue;
+  }
+});
+
+test("a stalled film is not reported as playing", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  const sent = [];
+  const player = new NativePlayer(
+    (_session, message) => sent.push(message),
+    () => {},
+    () => {}
+  );
+  player.handle({ op: "open", session: 1, url: "https://example.test/a.mkv", rate: 1 });
+  await player.queue;
+  player.session.video.readyState = 2;
+  player.handle({ op: "play", session: 1 });
+  player.session.video.paused = false;
+  t.mock.timers.tick(30000);
+  assert.equal(
+    sent.some(({ event }) => event === "playing"),
+    false
+  );
+  assert.equal(sent.at(-1).state.readyState, 2);
+});
+
+test("choosing audio keeps the open file when the track fits, and ignores the current track", async () => {
+  const player = new NativePlayer(
+    () => {},
+    () => {},
+    () => {}
+  );
+  player.handle({ op: "open", session: 1, url: "https://example.test/a.mkv", rate: 1 });
+  await player.queue;
+  const { session } = player;
+  const { file } = session;
+  const swaps = [];
+  file.switchAudio = async (index, time) => swaps.push([index, time]) > 0;
+  session.audio = 0;
+  await session.selectAudio(0);
+  assert.deepEqual(swaps, []);
+  session.video.currentTime = 7;
+  await session.selectAudio(1);
+  assert.deepEqual(swaps, [[1, 7]]);
+  assert.equal(session.file, file);
+  assert.equal(session.audio, 1);
+  file.switchAudio = async () => false;
+  await session.selectAudio(2);
+  assert.notEqual(session.file, file);
+  player.close();
+  await player.queue;
+});

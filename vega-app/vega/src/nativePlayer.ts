@@ -56,6 +56,12 @@ class Session {
   resumeId = "";
   lastPosition = 0;
   finiteDuration = false;
+  // Set while the clock is seen to move, whatever the player says about itself.
+  moving = false;
+  clock = NaN;
+  // Raw live streams can play with no clock and no events at all.
+  playingSince = 0;
+  silent = false;
   rate = 1;
   volume = 1;
   audio = -1;
@@ -76,6 +82,41 @@ class Session {
     readonly audioDelay: AudioDelay = null
   ) {}
 
+  // The player can play without ever announcing it, or keep reporting a low
+  // readyState. The page would then wait for a start that already happened.
+  watchClock() {
+    const { video } = this;
+    const time = Number(video.currentTime);
+    const idle = video.paused || video.seeking || video.ended;
+    this.moving = !idle && time > this.clock && time - this.clock < 2;
+    this.clock = idle ? NaN : time;
+    if (idle || !this.wantsPlay) this.playingSince = 0;
+    else this.playingSince ||= Date.now();
+    if (this.started) return;
+    if (!this.moving) {
+      if (!this.playingSince || this.file) return;
+      const opened = video.readyState > 0 || video.videoWidth > 0;
+      if (Date.now() - this.playingSince < (opened ? 3000 : 12000)) return;
+      this.silent = true;
+    }
+    this.started = true;
+    console.warn(
+      "Mosaic start inferred",
+      JSON.stringify({ silent: this.silent, time, readyState: video.readyState })
+    );
+    this.report("playing");
+  }
+
+  readyState() {
+    const { video } = this;
+    const { readyState, buffered } = video;
+    if (readyState >= 3 || video.seeking) return readyState;
+    if (this.moving || (this.silent && !video.paused)) return 3;
+    // Paused with data ahead is ready to continue.
+    const end = buffered?.length ? buffered.end(buffered.length - 1) : 0;
+    return video.paused && end > video.currentTime + 1 ? 3 : readyState;
+  }
+
   report(event: string, extra: object = {}) {
     const { video } = this;
     if (this.closed || !video) return;
@@ -84,21 +125,26 @@ class Session {
       this.lastPosition = video.currentTime;
     }
     const buffered = video.buffered;
+    const readyState = this.readyState();
     this.adaptiveMeter?.tick();
     this.send(this.id, {
       event,
       audioLevels: this.file?.takeLevels?.() || this.adaptiveMeter?.takeLevels?.(),
       state: {
         canMeasureAudio: Boolean(this.file?.canMeasure || this.adaptiveMeter?.canMeasure),
-        time: video.currentTime,
+        // A silent stream has no clock, so count the time it has been playing.
+        time:
+          this.silent && this.playingSince && !(video.currentTime > 0)
+            ? (Date.now() - this.playingSince) / 1000
+            : video.currentTime,
         duration: Number.isFinite(video.duration) ? video.duration : null,
-        readyState: video.readyState,
+        readyState,
         paused: video.paused,
         ended: video.ended,
         buffered: buffered?.length ? buffered.end(buffered.length - 1) : 0,
         width: this.file?.width || video.videoWidth,
         height: this.file?.height || video.videoHeight,
-        advancing: this.started && !video.paused && !video.seeking && video.readyState >= 3
+        advancing: this.started && !video.paused && !video.seeking && readyState >= 3
       },
       ...extra
     });
@@ -139,7 +185,11 @@ class Session {
       // Opening a file falls back to the URL before the error is final.
       if (this.started || !this.file) this.fail(this.video.error);
     });
-    this.timer = setInterval(() => this.report("timeupdate"), 250);
+    this.timer = setInterval(() => {
+      if (this.closed) return;
+      this.watchClock();
+      this.report("timeupdate");
+    }, 250);
     const kind = adaptiveKind(this.url, this.mimeType);
     if (kind) await this.openAdaptive(MIME[kind]);
     else await this.openFile(this.resumeAt ?? 0);
@@ -305,7 +355,11 @@ class Session {
     this.resumeAt = null;
     this.seekTo = time;
     this.lastPosition = time;
-    if (!(this.video?.readyState > 0)) return;
+    // A file can move before the player has announced it; the rest has to wait.
+    if (!this.file && !(this.video?.readyState > 0)) {
+      this.resumeAt = time;
+      return;
+    }
     if (this.file) await this.file.seek(time);
     else {
       this.video.currentTime = time;
@@ -323,8 +377,12 @@ class Session {
       }
       return;
     }
-    if (!this.file?.canPlayAudio(index)) return this.reportTracks();
+    if (index === this.audio || !this.file?.canPlayAudio(index)) return this.reportTracks();
     const time = this.video.currentTime;
+    if (await this.file.switchAudio(index, time)) {
+      this.audio = index;
+      return this.reportTracks();
+    }
     this.file.close();
     this.audio = index;
     await this.openFile(time);

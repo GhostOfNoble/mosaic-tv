@@ -54,6 +54,45 @@ function request(url: string, headers: Record<string, string>, range: string) {
   });
 }
 
+// XMLHttpRequest hands binary bodies over as base64 and decodes them in
+// JavaScript, which holds the interface for seconds on large reads.
+function body(xhr: XMLHttpRequest) {
+  const text = (xhr as any)._response;
+  if (typeof text === "string" && text) {
+    const bytes = new Uint8Array(NuvioEngine.decodeBase64(text));
+    if (bytes.length) return bytes;
+  }
+  return new Uint8Array(xhr.response);
+}
+
+const PART = 1024 * 1024;
+const PARALLEL = 3;
+
+// Reads a range in parts so that no single response blocks the interface.
+async function readRange(
+  start: number,
+  end: number,
+  load: (range: string) => Promise<XMLHttpRequest>,
+  cancelled: () => boolean
+) {
+  if (end - start <= PART) return body(await load(`bytes=${start}-${end - 1}`));
+  const data = new Uint8Array(end - start);
+  let next = start;
+  const worker = async () => {
+    while (next < end) {
+      if (cancelled()) throw new Error("Source closed");
+      const from = next;
+      const to = Math.min(end, from + PART);
+      next = to;
+      const part = body(await load(`bytes=${from}-${to - 1}`));
+      if (part.length !== to - from) throw new Error("Incomplete range response");
+      data.set(part, from - start);
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
+  return data;
+}
+
 class Pump {
   buffer: any = null;
   generation = 0;
@@ -271,6 +310,7 @@ export class FileSource {
   converted = new Set<any>();
   audioTracks: { track: any; codec: string; playable: boolean }[] = [];
   onError: (error: unknown) => void = () => {};
+  private closed = false;
   constructor(
     readonly video: any,
     private url: string,
@@ -290,8 +330,13 @@ export class FileSource {
           if (!size) throw new Error("Source size unavailable");
           return size;
         },
-        read: async (start, end) =>
-          new Uint8Array((await request(this.url, headers, `bytes=${start}-${end - 1}`)).response),
+        read: (start, end) =>
+          readRange(
+            start,
+            end,
+            (range) => request(this.url, headers, range),
+            () => this.closed
+          ),
         maxCacheSize: 32 * 1024 * 1024,
         prefetchProfile: "network"
       })
@@ -323,7 +368,9 @@ export class FileSource {
       ? wantedAudio
       : this.audioTracks.findIndex((entry) => entry.playable);
     if (audioIndex < 0 && this.audioTracks.length) throw new Error("No supported audio track");
-    const duration = await this.input.computeDuration();
+    // The header is enough; computing it reads the end of the file for every track.
+    const duration =
+      (await this.input.getDurationFromMetadata()) || (await this.input.computeDuration());
     if (videoTrack) this.pumps.push(new Pump(this, videoTrack, "video"));
     if (audioIndex >= 0)
       this.pumps.push(new Pump(this, this.audioTracks[audioIndex].track, "audio"));
@@ -415,6 +462,19 @@ export class FileSource {
     }
   }
 
+  // Swaps the audio track in place. Only a track of the same format fits the
+  // open buffer; the caller reopens the file for any other.
+  async switchAudio(index: number, time: number) {
+    const pump = this.pumps.find((entry) => entry.kind === "audio");
+    const next = this.audioTracks[index];
+    if (!pump || !next?.playable || pump.convert || this.converted.has(next.track)) return false;
+    const current = this.audioTracks.find((entry) => entry.track === pump.track);
+    if (this.media.readyState !== "open" || current?.codec !== next.codec) return false;
+    pump.track = next.track;
+    await this.seek(time);
+    return true;
+  }
+
   async seek(time: number) {
     if (this.sampling) this.measure(true, time);
     await Promise.all(this.pumps.map((pump) => pump.start(time)));
@@ -427,6 +487,7 @@ export class FileSource {
   }
 
   close() {
+    this.closed = true;
     this.measure(false);
     for (const pump of this.pumps) pump.generation++;
     if (this.pumps.some((pump) => pump.convert)) NuvioEngine.convertAudio("close", "");
