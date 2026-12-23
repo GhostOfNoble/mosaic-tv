@@ -1233,7 +1233,8 @@ private fun AddonCardContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (addon.version.isNotBlank()) {
+                    // Noble fork (readability review): in Mosaic the version joins the catalogue line below.
+                    if (addon.version.isNotBlank() && !com.nuvio.tv.ui.theme.isMosaic) {
                         Text(
                             text = "v${addon.version}",
                             style = MaterialTheme.typography.bodySmall,
@@ -1345,10 +1346,15 @@ private fun AddonCardContent(
             )
         }
         Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))
+        val mosaic = com.nuvio.tv.ui.theme.isMosaic
         Text(
-            text = stringResource(R.string.noble_addon_catalogs_short, addon.catalogs.size, addon.rawTypes.take(3).joinToString(", ")),
-            style = MaterialTheme.typography.bodySmall,
-            color = NuvioTheme.colors.TextTertiary,
+            text = if (mosaic && addon.version.isNotBlank()) {
+                stringResource(R.string.noble_addon_meta_line, addon.version, addon.catalogs.size, addon.rawTypes.take(3).joinToString(", "))
+            } else {
+                stringResource(R.string.noble_addon_catalogs_short, addon.catalogs.size, addon.rawTypes.take(3).joinToString(", "))
+            },
+            style = if (mosaic) MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp) else MaterialTheme.typography.bodySmall,
+            color = if (mosaic) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextTertiary,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )

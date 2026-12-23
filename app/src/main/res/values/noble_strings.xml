@@ -12,15 +12,16 @@
     <string name="noble_sources_label">Sources</string>
     <string name="noble_addon_more">More options</string>
     <string name="noble_addon_catalogs_short">%1$d catalogues · %2$s</string>
+    <string name="noble_addon_meta_line">v%1$s · %2$d catalogues · %3$s</string>
     <string name="noble_start_in_last_channel">Start in the last channel</string>
     <string name="noble_start_in_last_channel_sub">When the app opens, the last live channel you watched plays straight away. Back goes to Home.</string>
     <string name="noble_live_cushion">Live TV cushion</string>
     <string name="noble_live_cushion_sub">Plays live TV a touch slower until about 20 seconds are saved up, so channels stall less.</string>
     <string name="noble_mum_mode_label">Mum mode</string>
     <string name="noble_simple_mode">Simple mode for this profile</string>
-    <string name="noble_simple_mode_sub">Bigger tiles, a thick gold focus border, no side menu and no profile switching. Back always goes home. To get out, hold Back for 3 seconds to open Settings.</string>
+    <string name="noble_simple_mode_sub">Bigger tiles, no menu. Hold Back 3 s for Settings.</string>
     <string name="noble_open_on_boot">Open Mosaic when the TV turns on</string>
-    <string name="noble_open_on_boot_sub">Newer Fire TV sticks need the \"display over other apps\" permission for this; Mosaic asks for it when you turn this on.</string>
+    <string name="noble_open_on_boot_sub">Asks for one Fire TV permission when turned on.</string>
     <string name="noble_open_on_boot_no_permission_screen">This TV has no screen for that permission. It can be granted from a computer with adb.</string>
     <string name="noble_settings_title">Live TV</string>
     <string name="noble_settings_page_title">Settings</string>
@@ -30,7 +31,7 @@
     <string name="noble_home_rows_label">Home rows in Mum mode</string>
     <string name="noble_row_favourites">Favourites</string>
     <string name="noble_row_most_watched">Most watched</string>
-    <string name="noble_show_favourites_sub">Her favourite channels at the top of Home. Hold OK on a channel on her Home to add or remove it.</string>
+    <string name="noble_show_favourites_sub">Her channels first on Home. Hold OK to add one.</string>
     <string name="noble_show_most_watched_sub">The channels she watches most, worked out on this TV as she watches.</string>
     <string name="noble_favourite_added">%1$s added to Favourites</string>
     <string name="noble_favourite_removed">%1$s removed from Favourites</string>

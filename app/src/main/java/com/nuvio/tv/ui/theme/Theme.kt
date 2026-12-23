@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.theme
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -83,6 +84,8 @@ fun NuvioTheme(
     )
     // Noble fork: the Mosaic themes use the brand's body face, Inter, whatever font was picked before.
     val typography = buildNuvioTypography(getFontFamily(if (appTheme.mosaicVariant != null) AppFont.JOST else appFont))
+        // Noble fork (readability review): in Mosaic, badges and chips are never under 12 sp.
+        .let { t -> if (appTheme.mosaicVariant != null) t.copy(labelSmall = t.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp)) else t }
     val textStyles = buildNuvioTextStyles(typography)
 
     val materialColorScheme = darkColorScheme(

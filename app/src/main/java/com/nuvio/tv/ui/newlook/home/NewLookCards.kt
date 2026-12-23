@@ -10,6 +10,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
@@ -366,7 +368,9 @@ internal fun PosterCard(
     /** The title's trailer, played in the opened card; null while it's closed or has none. */
     trailerUrl: String? = null,
     trailerAudioUrl: String? = null,
-    muted: Boolean = true
+    muted: Boolean = true,
+    /** Design preview (23 Dec): the title is in the Watchlist. */
+    inLibrary: Boolean = false
 ) {
     // A regular row stays on its card when the trailer ends: the backdrop comes back.
     var ended by remember(trailerUrl) { mutableStateOf(false) }
@@ -428,6 +432,26 @@ internal fun PosterCard(
             }
         }
         if (watched) WatchedMark(Modifier.align(Alignment.TopEnd).padding(8.dp))
+        if (inLibrary && !open) LibraryMark(Modifier.align(Alignment.TopStart).padding(8.dp))
+    }
+}
+
+/**
+ * Design preview (23 Dec, not approved yet): which titles are in the Watchlist. Nothing provides it in the app, so no
+ * card shows the mark until Nabil approves the look.
+ */
+internal val LocalInLibrary = androidx.compose.runtime.staticCompositionLocalOf<((String) -> Boolean)?> { null }
+
+/** "In your Watchlist": a gold bookmark on a dark round badge, top left (the watched tick sits top right). */
+@Composable
+internal fun LibraryMark(modifier: Modifier = Modifier) {
+    val gold = if (com.nuvio.tv.ui.theme.isMosaic) Color(0xFFE8B54E) else Color.White
+    Box(
+        modifier = modifier.size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.62f))
+            .border(1.dp, gold.copy(alpha = 0.85f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Filled.Bookmark, contentDescription = null, tint = gold, modifier = Modifier.size(14.dp))
     }
 }
 

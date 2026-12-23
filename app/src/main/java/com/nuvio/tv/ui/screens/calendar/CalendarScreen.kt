@@ -122,7 +122,9 @@ private const val MONTHS_AHEAD = 12
 @Composable
 fun CalendarScreen(
     viewModel: CalendarViewModel = hiltViewModel(),
-    onOpenShow: (showId: String, addonBaseUrl: String?, season: Int?, episode: Int?) -> Unit
+    onOpenShow: (showId: String, addonBaseUrl: String?, season: Int?, episode: Int?) -> Unit,
+    /** Design preview (23 Dec): open on the month. */
+    startInMonth: Boolean = false
 ) {
     val state by viewModel.uiState.collectAsState()
     val scope = rememberCoroutineScope()
@@ -130,7 +132,7 @@ fun CalendarScreen(
     val badgeContext = LocalContext.current
     LaunchedEffect(Unit) { CalendarBadge.seen(badgeContext) }
 
-    var view by rememberSaveable { mutableStateOf(CalendarView.LIST) }
+    var view by rememberSaveable { mutableStateOf(if (startInMonth) CalendarView.MONTH else CalendarView.LIST) }
     var monthOffset by rememberSaveable { mutableIntStateOf(0) }
     var focusedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var focusedId by remember { mutableStateOf(viewModel.lastFocusedId) }
@@ -782,6 +784,21 @@ private fun DayCell(
             },
             modifier = Modifier.align(Alignment.TopStart).padding(horizontal = 8.dp, vertical = 6.dp)
         )
+        // Design preview (23 Dec, not approved yet): a gold star on days with a premiere, a new season or a finale,
+        // so the big days stand out without reading.
+        val bigDay = entries.any {
+            it.episode?.marker.let { m -> m == CalendarMarker.SERIES_PREMIERE || m == CalendarMarker.SEASON_PREMIERE || m == CalendarMarker.FINALE }
+        }
+        if (bigDay && com.nuvio.tv.ui.theme.isMosaic) {
+            androidx.compose.foundation.Canvas(
+                modifier = Modifier.align(Alignment.TopEnd).padding(7.dp).size(15.dp)
+            ) {
+                drawPath(
+                    com.nuvio.tv.ui.theme.mosaicStarOutline(center, size.minDimension / 2f),
+                    Color(0xFFE8B54E)
+                )
+            }
+        }
         if (entries.isNotEmpty()) {
             Row(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),

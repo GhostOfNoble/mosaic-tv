@@ -675,7 +675,7 @@ internal fun SettingsGroupCard(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = settingsDescriptionStyle,
                     color = NuvioTheme.colors.TextTertiary.copy(alpha = 0.8f),
                     modifier = Modifier.padding(start = NuvioTheme.spacing.lg)
                 )
@@ -707,7 +707,7 @@ internal fun SettingsGroupCard(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = settingsDescriptionStyle,
                     color = NuvioTheme.colors.TextSecondary
                 )
             }
@@ -796,7 +796,7 @@ internal fun SettingsToggleRow(
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = settingsDescriptionStyle,
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = if (expandSubtitleOnFocus && isFocused) 8 else 3,
                         overflow = TextOverflow.Ellipsis
@@ -916,7 +916,7 @@ internal fun SettingsActionRow(
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = settingsDescriptionStyle,
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
@@ -1022,7 +1022,7 @@ internal fun <T> SettingsSingleChoiceDialog(
                                     Text(
                                         text = option.description,
                                         color = NuvioTheme.colors.TextSecondary,
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = settingsDescriptionStyle
                                     )
                                 }
                             }
@@ -1030,7 +1030,7 @@ internal fun <T> SettingsSingleChoiceDialog(
                                 Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
                                 Text(
                                     text = option.trailing,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = settingsDescriptionStyle,
                                     color = NuvioTheme.colors.TextSecondary
                                 )
                             }
@@ -1139,7 +1139,7 @@ internal fun <T> SettingsMultiChoiceDialog(
                                         Text(
                                             text = option.description,
                                             color = NuvioTheme.colors.TextSecondary,
-                                            style = MaterialTheme.typography.bodySmall
+                                            style = settingsDescriptionStyle
                                         )
                                     }
                                 }
@@ -1303,3 +1303,8 @@ internal fun rememberRawSvgPainter(
     }
     return rememberAsyncImagePainter(model = request)
 }
+
+
+/** Noble fork (readability review): Settings descriptions at 14 sp in Mosaic, so they read from the sofa. */
+internal val settingsDescriptionStyle: androidx.compose.ui.text.TextStyle
+    @Composable get() = if (com.nuvio.tv.ui.theme.isMosaic) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall

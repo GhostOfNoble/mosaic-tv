@@ -1649,7 +1649,7 @@
     <string name="addon_manage_addons_only_from_phone_subtitle">Scan a QR code to install or remove add-ons from your phone</string>
     <string name="addon_manage_collections_from_phone_subtitle">Scan a QR code to manage collections from your phone</string>
     <string name="addon_reorder_title">Reorder home catalogs</string>
-    <string name="settings_reorder_home_subtitle">The order of Home\'s rows: catalogs, collections, built-in rows and, with custom enrichment, the highlight spots.</string>
+    <string name="settings_reorder_home_subtitle">Move, show or hide Home\'s rows.</string>
     <string name="settings_collections_subtitle">Group catalogs into folders that show as rows on Home.</string>
     <string name="addon_reorder_subtitle">Controls catalog and collection row order on Home (Classic + Modern + Grid)</string>
     <string name="addon_qr_scan_instruction">Scan with your phone to manage addons, catalogs, and collections</string>

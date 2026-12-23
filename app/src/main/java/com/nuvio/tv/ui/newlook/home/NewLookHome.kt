@@ -2003,6 +2003,7 @@ private fun RowCard(
             logo = logo,
             title = item.title,
             watched = item.metaPreview?.let(isWatched) == true,
+            inLibrary = item.metaPreview?.let { m -> LocalInLibrary.current?.invoke(m.id) } == true,
             open = open,
             dims = dims,
             onClick = onClick,

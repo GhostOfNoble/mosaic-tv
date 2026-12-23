@@ -1013,6 +1013,150 @@ class NewLookPreviewTest {
         shot("70-calendar-page")
     }
 
+    // ---------------------------------------------------------------------------------------------------------
+    // Design previews (23 Dec): for Nabil's OK before any of it goes into an update.
+    // ---------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `design preview - calendar month with big-day stars`() {
+        val today = java.time.LocalDate.now()
+        val first = today.withDayOfMonth(1)
+        fun ep(season: Int, episode: Int, day: java.time.LocalDate, type: String? = null) =
+            com.nuvio.tv.core.calendar.CalendarEpisode(season, episode, "Episode $episode", day, SYNOPSIS, 52, null, type)
+        fun showOn(id: String, title: String, e: com.nuvio.tv.core.calendar.CalendarEpisode) =
+            com.nuvio.tv.core.calendar.CalendarShow(
+                id = id, title = title, poster = art("poster", id, title), backdrop = art("backdrop", id, title),
+                status = com.nuvio.tv.core.calendar.CalendarStatus.RETURNING, next = e, last = null, network = "Apple TV+",
+                seasons = e.season, genre = "Drama", addonBaseUrl = null, tmdbId = null, fetchedAt = 1L
+            )
+        val len = today.lengthOfMonth()
+        fun d(n: Int) = first.plusDays(((n - 1).coerceAtMost(len - 1)).toLong())
+        val shows = listOf(
+            showOn("cal:1", "Severance", ep(3, 1, d(4))),
+            showOn("cal:2", "Slow Horses", ep(6, 3, d(9))),
+            showOn("cal:3", "The Pitt", ep(2, 15, d(13), type = "finale")),
+            showOn("cal:4", "Alien: Earth", ep(1, 1, d(18))),
+            showOn("cal:5", "Wednesday", ep(3, 4, d(22))),
+            showOn("cal:6", "Andor", ep(3, 1, d(27)))
+        )
+        val state = com.nuvio.tv.ui.screens.calendar.CalendarViewModel.build(
+            com.nuvio.tv.core.calendar.CalendarRepository.Snapshot(shows = shows, followed = shows.size, loaded = true),
+            first
+        ).copy(today = today)
+        val vm = io.mockk.mockk<com.nuvio.tv.ui.screens.calendar.CalendarViewModel>(relaxed = true)
+        io.mockk.every { vm.uiState } returns MutableStateFlow(state)
+        show(menuOnTop = false, hideMenu = false, route = Screen.Calendar.route) {
+            com.nuvio.tv.ui.screens.calendar.CalendarScreen(viewModel = vm, onOpenShow = { _, _, _, _ -> }, startInMonth = true)
+        }
+        settle(2000)
+        shot("100c-calendar-month-stars")
+    }
+
+    @Test
+    fun `design preview - in your watchlist badge on Home`() {
+        libraryLookup = { id -> id.endsWith(":2") || id.endsWith(":4") || id.endsWith(":5") }
+        try {
+            show(menuOnTop = false, hideMenu = false)
+            settle(2500)
+            key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 1500)
+            key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 1500)
+            key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 400)
+            shot("100b-watchlist-badge-home")
+        } finally {
+            libraryLookup = null
+        }
+    }
+
+    @Test
+    fun `design preview - watchlist status picker`() {
+        rule.setContent {
+            NuvioTheme(appTheme = previewTheme) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF0A1640))) {
+                    com.nuvio.tv.ui.newlook.NewLookOptionsMenu(
+                        title = "Slow Horses",
+                        subtitle = "Watchlist",
+                        options = listOf(
+                            com.nuvio.tv.ui.newlook.NewLookOption("Watching", checked = true) {},
+                            com.nuvio.tv.ui.newlook.NewLookOption("Plan to watch") {},
+                            com.nuvio.tv.ui.newlook.NewLookOption("On hold") {},
+                            com.nuvio.tv.ui.newlook.NewLookOption("Completed") {},
+                            com.nuvio.tv.ui.newlook.NewLookOption("Dropped") {},
+                            com.nuvio.tv.ui.newlook.NewLookOption("Remove from Watchlist") {}
+                        ),
+                        onDismiss = {},
+                        image = art("backdrop", "st:1", "Slow Horses")
+                    )
+                }
+            }
+        }
+        settle(1500)
+        shot("100d-watchlist-status-picker")
+    }
+
+    @Test
+    fun `design preview - profile pictures`() {
+        data class P(val name: String, val hex: String, val color: Color, val symbol: com.nuvio.tv.ui.components.MosaicAvatarSymbol)
+        val people = listOf(
+            P("Nabil", "#1E88E5", Color(0xFF2E4FD8), com.nuvio.tv.ui.components.MosaicAvatarSymbol.STAR),
+            P("Mum", "#E53935", Color(0xFFB5412F), com.nuvio.tv.ui.components.MosaicAvatarSymbol.FLOWER),
+            P("Guest", "#43A047", Color(0xFF1F7A5C), com.nuvio.tv.ui.components.MosaicAvatarSymbol.SUN),
+            P("Kids", "#FB8C00", Color(0xFF8A5A1C), com.nuvio.tv.ui.components.MosaicAvatarSymbol.LANTERN)
+        )
+        rule.setContent {
+            NuvioTheme(appTheme = previewTheme) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0E1E5C), Color(0xFF070F33)))
+                    )
+                ) {
+                    androidx.compose.foundation.layout.Column(
+                        Modifier.fillMaxSize().padding(start = 80.dp, top = 40.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(22.dp)
+                    ) {
+                        @Composable
+                        fun RowOf(label: String, avatar: @Composable (P, Boolean) -> Unit) {
+                            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                androidx.tv.material3.Text(
+                                    label, color = Color(0xFFF4EFE4), fontSize = 20.sp,
+                                    fontFamily = com.nuvio.tv.ui.theme.Mosaic.TitleFamily,
+                                    modifier = Modifier.width(230.dp)
+                                )
+                                people.forEachIndexed { i, p ->
+                                    androidx.compose.foundation.layout.Column(
+                                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                        modifier = Modifier.width(170.dp)
+                                    ) {
+                                        avatar(p, i == 1)
+                                        androidx.tv.material3.Text(
+                                            p.name, color = if (i == 1) Color.White else Color(0xFFB8BED6), fontSize = 16.sp,
+                                            modifier = Modifier.padding(top = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        RowOf("Today") { p, f ->
+                            com.nuvio.tv.ui.components.ProfileAvatarCircle(p.name, p.hex, size = 110.dp, isSelected = f)
+                        }
+                        RowOf("A  Letter") { p, f ->
+                            com.nuvio.tv.ui.components.MosaicAvatar(
+                                p.name, p.color, com.nuvio.tv.ui.components.MosaicAvatarStyle.MONOGRAM, size = 110.dp, focused = f
+                            )
+                        }
+                        RowOf("B  Picture") { p, f ->
+                            com.nuvio.tv.ui.components.MosaicAvatar(
+                                p.name, p.color, com.nuvio.tv.ui.components.MosaicAvatarStyle.SYMBOL, symbol = p.symbol,
+                                size = 110.dp, focused = f
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        settle(1000)
+        shot("100a-profile-pictures")
+    }
+
     @Test
     fun `settings page title`() {
         // Noble fork: the page template on Settings (a "Settings" title over the sections).
@@ -2179,6 +2323,9 @@ class NewLookPreviewTest {
 
     /** Home in the scaffold's arrangement; returns the menu's Home icon's focus, to move into the menu. */
     /** Home (or [screen], with [route] selected in the menu) in the scaffold's arrangement. */
+    /** Design preview (23 Dec): which titles count as in the Watchlist on Home. */
+    private var libraryLookup: ((String) -> Boolean)? = null
+
     private fun show(
         menuOnTop: Boolean,
         hideMenu: Boolean,
@@ -2207,6 +2354,7 @@ class NewLookPreviewTest {
         var inputMode: androidx.compose.ui.input.InputModeManager? = null
         rule.setContent {
             inputMode = androidx.compose.ui.platform.LocalInputModeManager.current
+            CompositionLocalProvider(com.nuvio.tv.ui.newlook.home.LocalInLibrary provides libraryLookup) {
             NuvioTheme(appTheme = previewTheme) {
                 val calendarIcon = ImageVector.vectorResource(R.drawable.ic_nav_calendar)
                 val items = remember {
@@ -2346,6 +2494,7 @@ class NewLookPreviewTest {
                         )
                     }
                 }
+            }
             }
         }
         // A test window never gets window focus by itself; a TV's does, and Compose needs it to hold focus and
