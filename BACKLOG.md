@@ -21,7 +21,7 @@ Latest release: **noble.34** (5 Dec 2026), signed off on the TV 23 Dec. **noble.
 - **Design pieces approved 23 Dec:** readable Settings (bigger descriptions, labels at least 12 sp, shorter Mum mode texts, one-line add-on info); Mosaic letter profile pictures; gold Watchlist bookmark on Home posters; gold stars on big calendar days.
 
 ## Next fix (nothing starts until Nabil says yes)
-- Nothing waiting.
+- **"Letter" tile first in the Edit Profile picture grid** (ProfileSelectionScreen / AvatarPickerGrid). It shows the profile's own Mosaic letter picture; OK on it clears the chosen picture so the letter shows. Today the only way is pressing OK again on the ticked picture, which nobody would find (Nabil couldn't see his letter picture, 23 Dec). Option: new profiles default to the letter in Mosaic (also S). S, nice-to-have.
 
 ## Later
 **Mum**
