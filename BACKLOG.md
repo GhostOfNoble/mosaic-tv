@@ -494,3 +494,7 @@ Report: studio/SECURITY-AUDIT-2026-12-08.md. Verdict: clean; no login or token g
 - Turn off CloudStream extensions in Mosaic: hide the extension repository settings and skip loading any extension (ExternalExtensionLoader), so no outside code can run with the app's access, even if one arrives through account sync. Nabil confirmed 23 Dec 02:42 he doesn't use CloudStream extensions, so this goes ahead once he says make the change. (S, must-have)
 - Backlog (optional): one live traffic check of a test build in an emulator to confirm the code review. Costs one CI run. (S, nice-to-have)
 
+
+### NEXT FIX (Nabil 23 Dec 02:44, photo of full-screen live TV, Sky Sports Main Event; waits on make the change)
+- Profile avatar drawn over full-screen live video, top left. Cause confirmed in code: NewLookScaffold hides the sidebar while chrome.immersive is on (LiveScreen sets it for full screen), but the ProfileBubble block never checks immersive. Fix: hide the avatar while immersive. (S)
+- Black strip down the right edge of full-screen live video. Likely cause, NOT confirmed: LiveFullScreen reports a full-window size (fixed fullW x fullH) inside the Live page, which is narrower than the window; Compose centres an oversized child, shifting the video left by half the difference on top of the -pageOrigin offset. Confirm with an adb screencap/layout dump on the TV. Fix: measure against the window properly, or draw the full screen outside the page (e.g. a Popup/top-level layer). (S)
