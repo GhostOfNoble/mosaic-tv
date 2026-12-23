@@ -614,7 +614,9 @@ internal fun NewDetailsContent(
                 onToggleReminder = { video -> upcomingReminder(meta, video)?.let(extras::toggleReminder) },
                 episodeRatings = episodeRatings,
                 episodeReviews = episodeReviews,
-                onPlayEpisode = { video -> panel = null; onPlayEpisode(video) },
+                // Noble fork (from NuvioTV 1.2.0-beta.9): the Episodes panel stays open behind the player, so Back
+                // from an episode lands in the episode list (on the next one to watch), not on the page's buttons.
+                onPlayEpisode = { video -> onPlayEpisode(video) },
                 onRateEpisode = { video, rating -> extras.toggleEpisodeRating(meta, video, rating) },
                 onLoadEpisodeReviews = { video -> extras.loadEpisodeReviews(meta, video) },
                 onOpenReview = { list, index -> reviewDirection = 0; openReview = list to index },
