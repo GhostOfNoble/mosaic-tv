@@ -85,7 +85,7 @@ export function activateLegacySidebarAction(action, currentRoute = "") {
     return;
   }
   if (normalizedAction === "gotoAccount") {
-    Router.navigate("profileSelection");
+    Router.navigate("profileSelection", { watching: true });
     return;
   }
 
@@ -130,7 +130,7 @@ export function renderLegacySidebar({ selectedRoute = "home", profile = null, la
                 data-nav-index="0"
                 data-action="gotoAccount"
                 aria-label="${escapeHtml(t("sidebar.switchProfile"))}">
-          <span class="home-profile-avatar" style="background:${escapeHtml(profileColor)}">
+          <span class="home-profile-avatar${profileState.activeProfileAvatarUrl ? "" : " mosaic-letter"}" style="background:${escapeHtml(profileColor)}">
             ${
               profileState.activeProfileAvatarUrl
                 ? `<img class="sidebar-profile-avatar-image" src="${profileAvatarUrl}" alt="${profileName}" />`

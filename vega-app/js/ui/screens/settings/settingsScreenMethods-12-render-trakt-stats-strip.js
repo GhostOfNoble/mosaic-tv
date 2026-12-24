@@ -7,6 +7,7 @@ import {
   setUpdateBannerEnabled
 } from "../../../core/update/updateController.js";
 import { renderWatchPartySection } from "./settingsWatchPartySection.js";
+import { renderAccessibilitySection, renderLiveTvSection, renderThemePicker } from "./settingsMosaicSections.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods12() {
@@ -205,7 +206,9 @@ export function createSettingsScreenMethods12() {
       if (section.id === "account") return this.renderAccountSection(model);
       if (section.id === "profiles") return this.renderProfilesSection(model);
       if (section.id === "watchParty") return renderWatchPartySection.call(this);
-      if (section.id === "appearance") return this.renderAppearanceSection(model);
+      if (section.id === "appearance") return renderThemePicker(this, model);
+      if (section.id === "liveTv") return renderLiveTvSection(this);
+      if (section.id === "accessibility") return renderAccessibilitySection(this);
       if (section.id === "layout") return this.renderLayoutSection(model);
       if (section.id === "contentDiscovery") return this.renderContentDiscoverySection();
       if (section.id === "plugins") return this.renderPluginsSection(model);

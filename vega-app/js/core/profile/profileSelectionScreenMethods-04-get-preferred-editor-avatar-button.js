@@ -8,7 +8,6 @@ export function createProfileSelectionScreenMethods04() {
     getDefaultProfileColor,
     escapeHtml,
     parseHexColor,
-    mixColors,
     colorToRgba,
     colorsEqual,
     fastOutSlowIn,
@@ -310,13 +309,13 @@ export function createProfileSelectionScreenMethods04() {
       };
       return this._bgThemeColors;
     },
-    buildBackgroundStyleFromColor(accent, themeColors = null) {
-      const { background, elevated } = themeColors || this.getBackgroundThemeColors();
-      const gradientTop = mixColors(elevated, accent, 0.3);
-      const gradientMid = mixColors(background, accent, 0.14);
+    buildBackgroundStyleFromColor(accent) {
+      // Mosaic: the theme's own page, dimmed, with the profile's colour glowing over it from the top left.
       return `
-          linear-gradient(90deg, ${colorToRgba(accent, 0.26)} 0%, ${colorToRgba(accent, 0.08)} 45%, rgba(0, 0, 0, 0) 72%, rgba(0, 0, 0, 0) 100%),
-          linear-gradient(180deg, ${colorToRgba(gradientTop, 1)} 0%, ${colorToRgba(gradientMid, 1)} 42%, ${colorToRgba(background, 1)} 100%)
+          linear-gradient(90deg, ${colorToRgba(accent, 0.26)} 0%, ${colorToRgba(accent, 0.08)} 45%, ${colorToRgba(accent, 0)} 72%),
+          linear-gradient(180deg, ${colorToRgba(accent, 0.22)} 0%, ${colorToRgba(accent, 0.08)} 42%, rgba(0, 0, 0, 0.35) 100%),
+          linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
+          var(--mosaic-page)
         `;
     }
   };

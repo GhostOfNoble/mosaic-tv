@@ -1,6 +1,9 @@
 import { renderMediaServersSection } from "./settingsMediaServersSection.js";
 import * as internals from "./settingsScreenContext.js";
 
+// Options Mosaic leaves out of Settings, as on Android (NobleTrimSettings); their saved values stay as they are.
+const HIDE_UNUSED = true;
+
 export function createSettingsScreenMethods07() {
   const { Router, ExperienceModeStore, PluginManager, SECTION_META, t, arePluginsSupported, escapeHtml, addonRepository } = internals;
 
@@ -57,7 +60,7 @@ export function createSettingsScreenMethods07() {
       const advanced = !ExperienceModeStore.isEssential();
       const canEditAddons = typeof addonRepository?.canEdit === "function" ? addonRepository.canEdit() : true;
       const showCatalogOrder = advanced && canEditAddons;
-      const showCollections = advanced;
+      const showCollections = advanced && !HIDE_UNUSED;
       if (showCatalogOrder) {
         this.actionMap.set("contentDiscovery:catalogOrder", () => Router.navigate("catalogOrder"));
       }
@@ -77,7 +80,8 @@ export function createSettingsScreenMethods07() {
               })}
               ${this.renderActionRow({ focusKey: "contentDiscovery:servers", title: t("settings_media_servers"), subtitle: t("settings_media_servers_subtitle"), leadingIcon: "dns" })}
               ${
-                !advanced || !arePluginsSupported()
+                // Hidden in Mosaic, as on Android; nothing saved is lost.
+                HIDE_UNUSED || !advanced || !arePluginsSupported()
                   ? ""
                   : this.renderActionRow({
                       focusKey: "contentDiscovery:plugins",
@@ -170,12 +174,6 @@ export function createSettingsScreenMethods07() {
                   leadingIconSrc: "assets/icons/mdblist_logo.svg",
                   title: t("mdblist_title"),
                   subtitle: t("settings_mdblist_subtitle")
-                })}
-                ${this.renderActionRow({
-                  focusKey: "integration:hub:animeskip",
-                  leadingIcon: "fast_forward",
-                  title: "Anime-Skip",
-                  subtitle: t("settings_animeskip_subtitle")
                 })}
               </div>
             </div>

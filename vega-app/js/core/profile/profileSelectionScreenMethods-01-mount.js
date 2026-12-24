@@ -29,6 +29,7 @@ export function createProfileSelectionScreenMethods01() {
       this.returnRoute = String(params?.returnRoute || "");
       this.isManagementMode = this.screenMode === "management";
       this.activeProfileId = String(ProfileManager.getActiveProfileId() || "1");
+      this.watchingProfileId = params?.watching ? this.activeProfileId : "";
       this.focusKey = "";
       this.focusedNode = null;
       this.pendingFocusKey = "";
@@ -276,7 +277,7 @@ export function createProfileSelectionScreenMethods01() {
                data-focus-key="profile:${escapeHtml(profile.id)}"
                tabindex="0">
             <div class="profile-avatar-ring">
-              <div class="profile-avatar" style="background:${escapeHtml(profile.avatarColorHex || getDefaultProfileColor())}">
+              <div class="profile-avatar${avatarUrl ? "" : " mosaic-letter"}" style="background:${escapeHtml(profile.avatarColorHex || getDefaultProfileColor())}">
                 ${
                   avatarUrl
                     ? `<img class="profile-avatar-image" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(profile.name)}"/>`
@@ -286,7 +287,7 @@ export function createProfileSelectionScreenMethods01() {
               ${profile.isPrimary ? `<span class="profile-primary-dot" aria-hidden="true">&#9733;</span>` : ""}
             </div>
             <div class="profile-name">${escapeHtml(profile.name)}</div>
-            ${profile.isPrimary ? `<div class="profile-badge">${escapeHtml(t("profile_selection_primary_badge", {}, "PRIMARY"))}</div>` : `<div class="profile-badge-slot" aria-hidden="true"></div>`}
+            ${String(profile.id) === this.watchingProfileId ? `<div class="profile-badge is-watching">WATCHING NOW</div>` : profile.isPrimary ? `<div class="profile-badge">${escapeHtml(t("profile_selection_primary_badge", {}, "PRIMARY"))}</div>` : `<div class="profile-badge-slot" aria-hidden="true"></div>`}
           </div>
         `;
     },

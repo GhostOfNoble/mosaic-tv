@@ -8,6 +8,8 @@ export const HOME = Object.freeze({
   screenHeight: 1080,
   contentStart: 212,
   rowsTop: 924,
+  // Mum mode has no big picture above the rows.
+  simpleRowsTop: 144,
   rowHead: 66,
   cardTop: 6,
   gap: 20,
@@ -17,6 +19,10 @@ export const HOME = Object.freeze({
   underRow: 12,
   cw: [634, 356],
   poster: [264, 396],
+  highlight: [792, 468],
+  // Behind each card of a Top 20 there's room for its number.
+  rankPad: 290,
+  highlightMeta: 168,
   openWidth: 704,
   square: [316, 316],
   landscape: [634, 356]
@@ -30,19 +36,20 @@ export function cardSize(kind, shape = "") {
   if (kind === "collection") {
     return COLLECTION_SIZES[String(shape || "").toLowerCase()] || HOME.poster;
   }
+  if (kind === "highlight") return HOME.highlight;
   return HOME.poster;
 }
 
 /** Everything a row needs to be placed: how tall it is with and without the space under it. */
 export function rowMetrics(row) {
-  const visible =
-    HOME.rowHead + HOME.cardTop + row.cardHeight + (row.kind === "poster" ? HOME.meta : 0);
+  const under = { poster: HOME.meta, highlight: HOME.highlightMeta }[row.kind] || 0;
+  const visible = HOME.rowHead + HOME.cardTop + row.cardHeight + under;
   return { visible, height: visible + HOME.rowSpace };
 }
 
 /** Top of each row on the page. */
-export function rowTops(rows) {
-  let top = HOME.rowsTop;
+export function rowTops(rows, firstTop = HOME.rowsTop) {
+  let top = firstTop;
   return rows.map((row) => {
     const at = top;
     top += rowMetrics(row).height;
@@ -89,9 +96,17 @@ export function keepFocus(previousKeys, nextKeys, focusedKey) {
   return nextKeys[Math.min(at, nextKeys.length - 1)];
 }
 
+/** Add-ons write a running time as 108, "108 min" or "1h 48min". */
+function minutesOf(runtime) {
+  const text = String(runtime || "");
+  const [, hours = 0] = /(\d+)\s*h/i.exec(text) || [];
+  const [, rest = 0] = /(\d+)\s*(?:m|$)/i.exec(text) || [];
+  return Number(hours) * 60 + Number(rest);
+}
+
 /** "Drama • Comedy • 2003 • 1h 37m", the parts the item has. */
 export function detailParts(item) {
-  const minutes = Math.round(Number(item?.runtimeMinutes || 0));
+  const minutes = minutesOf(item?.runtimeMinutes || item?.runtime);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   const runtime =

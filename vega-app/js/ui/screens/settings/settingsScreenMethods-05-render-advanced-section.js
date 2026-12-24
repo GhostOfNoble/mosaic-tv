@@ -176,61 +176,6 @@ export function createSettingsScreenMethods05() {
 
       return `
           ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "advanced"))}
-          <div class="settings-group-heading"><div class="settings-group-title">${escapeHtml(t("experience_mode_group_title", {}, "Experience mode"))}</div></div>
-          <div class="settings-group-card"><div class="settings-stack">
-            ${this.renderActionRow({
-              focusKey: "advanced:switchExperience",
-              title: t("experience_mode_switch_to_essential", {}, "Switch to Essential"),
-              subtitle: t(
-                "experience_mode_switch_to_essential_subtitle",
-                {},
-                "Hide advanced setup surfaces without changing your saved values."
-              ),
-              value: t("experience_mode_advanced", {}, "Advanced")
-            })}
-          </div></div>
-          <div class="settings-group-heading">
-            <div class="settings-group-title">${escapeHtml(t("advanced_section_performance", {}, "Performance & navigation"))}</div>
-          </div>
-          <div class="settings-group-card">
-            <div class="settings-stack">
-              ${this.renderToggleRow({
-                focusKey: "advanced:fastHorizontalNavigation",
-                title: t("advanced_fast_horizontal_navigation", {}, "Fast Horizontal Navigation"),
-                subtitle: t(
-                  "advanced_fast_horizontal_navigation_subtitle",
-                  {},
-                  "Increase D-pad repeat speed in rows while keeping repeat throttling enabled."
-                ),
-                checked: Boolean(model.fastHorizontalNavigation)
-              })}
-            </div>
-          </div>
-          <div class="settings-group-heading">
-            <div class="settings-group-title">${escapeHtml(t("advanced_section_startup", {}, "Startup & exit"))}</div>
-          </div>
-          <div class="settings-group-card">
-            <div class="settings-stack">
-              ${this.renderToggleRow({
-                focusKey: "advanced:startupSplash",
-                title: t("appearance_startup_splash", {}, "Startup Splash"),
-                subtitle: t("appearance_startup_splash_subtitle", {}, "Show logo and loading indicator after selecting a profile"),
-                checked: ProfileManager.isStartupSplashEnabled()
-              })}
-              ${this.renderToggleRow({
-                focusKey: "advanced:rememberLastProfile",
-                title: t("advanced_remember_last_profile", {}, "Remember Last Profile"),
-                subtitle: t("advanced_remember_last_profile_subtitle", {}, "Remember last selected profile at startup"),
-                checked: ProfileManager.isRememberLastProfileEnabled()
-              })}
-              ${this.renderToggleRow({
-                focusKey: "advanced:confirmExit",
-                title: t("advanced_confirm_exit"),
-                subtitle: t("advanced_confirm_exit_subtitle"),
-                checked: ProfileManager.isConfirmExitEnabled()
-              })}
-            </div>
-          </div>
           <div class="settings-group-heading">
             <div class="settings-group-title">${escapeHtml(t("advanced_section_diagnostics", {}, "Diagnostics"))}</div>
           </div>

@@ -312,6 +312,11 @@ export function createProfileSelectionScreenMethods07() {
         this.closeEditor();
         return true;
       }
+      if (this.watchingProfileId) {
+        // Opened from the profile picture: Back carries on as the same profile.
+        Router.navigate("home");
+        return true;
+      }
       if (!this.isManagementMode) {
         return true;
       }

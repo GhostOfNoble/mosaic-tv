@@ -1,3 +1,4 @@
+import { PlayTimer } from "../../../core/player/playTimer.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods30() {
@@ -186,6 +187,7 @@ export function createPlayerScreenMethods30() {
         return false;
       }
       this.hasPresentedPlaybackFrame = true;
+      PlayTimer.firstPicture();
       // Android clears the dismissal on each stream's first frame.
       this.resetNextEpisodeCardDismissal();
       const currentStream = this.getCurrentStreamCandidate?.() || null;

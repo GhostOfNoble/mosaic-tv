@@ -183,6 +183,11 @@ export function createPlayerScreenMethods15() {
 
               <div class="player-controls-bottom">
                 <div class="player-meta">
+                  ${
+                    loadingMeta.logoUrl
+                      ? `<img class="player-title-logo" src="${escapeAttribute(loadingMeta.logoUrl)}" alt="" onerror="this.remove()" />`
+                      : ""
+                  }
                   <div class="player-title">${escapeHtml(header.title)}</div>
                   <div id="playerPlaybackBadges" class="player-playback-badges" hidden></div>
                   ${header.subtitle ? `<div class="player-subtitle">${escapeHtml(header.subtitle)}</div>` : ""}

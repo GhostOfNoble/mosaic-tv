@@ -3,6 +3,9 @@ import * as internals from "./playerScreenContext.js";
 import { PartyRepository } from "../../../core/party/partyRepository.js";
 import { isTvPlaybackIntentActive, resolvePlaybackControlPaused } from "./playerPlaybackState.js";
 
+// What stays in the row; the rest is behind More (Android: PlayerButton.newLookMainRow).
+const MAIN_ROW = ["playPause", "playNextEpisode", "subtitleDialog", "audioTrack", "episodes"];
+
 export function createPlayerScreenMethods28() {
   const { PlayerController, Environment, t, clamp, escapeHtml } = internals;
 
@@ -108,11 +111,15 @@ export function createPlayerScreenMethods28() {
         action: "more",
         icon: "assets/icons/ic_player_chevron_right.svg",
         useMask: true,
-        title: t("player_more_actions_title", {}, "More Actions")
+        title: t("player_more_actions_title", {}, "More Actions"),
+        name: "More"
       });
 
+      const [more] = base.splice(-1);
+      const inRow = (control) => MAIN_ROW.includes(control.action);
+      const row = base.filter(inRow);
       if (!this.moreActionsVisible) {
-        return base;
+        return [...row, more];
       }
 
       const playbackSpeed = this.getPlaybackSpeed();
@@ -120,13 +127,15 @@ export function createPlayerScreenMethods28() {
       this.syncAspectModesForEngine?.();
       const aspectModes = this.aspectModes;
       return [
-        ...base.slice(0, Math.max(0, base.length - 1)),
+        ...row,
+        ...base.filter((control) => !inRow(control)),
         ...(playbackSpeedOptions.length > 1
           ? [
               {
                 action: "speed",
                 label: `${playbackSpeed.toFixed(playbackSpeed % 1 ? 2 : 0)}x`,
-                title: t("player_playback_speed", {}, "Playback speed")
+                title: t("player_playback_speed", {}, "Playback speed"),
+                name: "Speed"
               }
             ]
           : []),
@@ -150,7 +159,8 @@ export function createPlayerScreenMethods28() {
           action: "backFromMore",
           icon: "assets/icons/ic_player_chevron_left.svg",
           useMask: true,
-          title: t("player_go_back", {}, "Back")
+          title: t("player_go_back", {}, "Back"),
+          name: "Less"
         }
       ];
     },
@@ -208,6 +218,7 @@ export function createPlayerScreenMethods28() {
                     : `<img class="player-control-icon" src="${control.icon}" alt="" aria-hidden="true" />`
                   : `<span class="player-control-label">${escapeHtml(control.label || "")}</span>`
               }
+              <span class="player-control-name">${escapeHtml(control.name || control.title || "")}</span>
             </button>
           `
           )

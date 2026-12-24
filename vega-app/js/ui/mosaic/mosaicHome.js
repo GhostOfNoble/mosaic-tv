@@ -3,9 +3,16 @@
 // Nuvio's Home screen still loads all the data and opens everything; this replaces only what's drawn and how the
 // remote moves. The page and each row move with transforms, and only cards near the screen exist, so the stick
 // has little to lay out while moving.
+import { BuiltInRows } from "../../core/home/builtInRows.js";
+import { placeBuiltIns } from "../../core/home/builtInRanking.js";
 import { savedLibraryRepository } from "../../data/repository/savedLibraryRepository.js";
 import { LiveContent } from "../../core/live/liveContent.js";
 import { hasMarkedFirstHomePaint, markFirstHomePaint } from "../../core/diagnostics/bootTiming.js";
+import { LiveChannels, liveDisplayName, toChannel } from "../../core/live/liveChannels.js";
+import { ProfileManager } from "../../core/profile/profileManager.js";
+import { Customise } from "../../core/customise/customise.js";
+import { SimpleMode } from "../../data/local/simpleModeStore.js";
+import { showUpdateToast } from "../components/updateBanner.js";
 import { requestAppExit } from "../navigation/appExit.js";
 import { renderWatchedBadgeGlyph } from "../components/watchedTitleBadge.js";
 import * as internals from "../screens/home/homeScreenContext.js";
@@ -23,8 +30,18 @@ import {
   rowTops,
   rowWindow
 } from "./mosaicHomeModel.js";
+import {
+  ROWS_SCOPE,
+  customiseItems,
+  customiseRows,
+  drawHints,
+  itemKey,
+  openCustomiseMenu,
+  rowScope
+} from "./mosaicCustomise.js";
+import { simpleRows } from "./mosaicSimpleHome.js";
 
-const OPEN_AFTER_MS = 750;
+export const OPEN_AFTER_MS = 750;
 const REPEAT_MS = 95;
 const LOAD_MORE_WITHIN = 5;
 const SKELETON_CARDS = 8;
@@ -37,7 +54,7 @@ function element(className, parent = null) {
   return node;
 }
 
-function picture(className, source, parent, fallback = "") {
+export function picture(className, source, parent, fallback = "") {
   const image = document.createElement("img");
   image.className = className;
   image.alt = "";
@@ -58,10 +75,10 @@ function picture(className, source, parent, fallback = "") {
 }
 
 // TMDB serves every size of a picture; a card doesn't need the full one.
-const sized = (url, size) =>
+export const sized = (url, size) =>
   String(url || "").replace(/(image\.tmdb\.org\/t\/p\/)(original|w1280|w780|w500)\//, `$1${size}/`);
 
-const setTransform = (node, value) => {
+export const setTransform = (node, value) => {
   if (node.mosaicTransform !== value) {
     node.mosaicTransform = value;
     node.style.transform = value;
@@ -121,8 +138,10 @@ export function createMosaicHome(base) {
         key,
         title,
         kind: "cw",
-        offset,
-        items: items.map(normalizeContinueWatchingItem),
+        items: items.map((item, index) => ({
+          ...normalizeContinueWatchingItem(item),
+          cwIndex: offset + index
+        })),
         cardWidth: HOME.cw[0],
         cardHeight: HOME.cw[1]
       });
@@ -165,6 +184,11 @@ export function createMosaicHome(base) {
             !collection &&
             (LiveContent.isLiveAddonId(source.addonId) ||
               items.some((item) => isLiveItem(item, source))),
+          iptv:
+            LiveContent.isLiveAddonId(source.addonId) ||
+            items.some((item) =>
+              LiveContent.isFromIptv(item.id, item.addonBaseUrl || source.addonBaseUrl)
+            ),
           loading: source.result?.status === "loading"
         };
       });
@@ -175,7 +199,54 @@ export function createMosaicHome(base) {
           rows.push(row);
         }
       });
-      return rows;
+      if (this.mosaic.simple) {
+        const { showFavourites, showMostWatched } = LiveChannels.options();
+        return simpleRows(rows, {
+          favourites: showFavourites ? LiveChannels.favourites() : [],
+          mostWatched: showMostWatched ? LiveChannels.mostWatched() : [],
+          isIptv: (item) => LiveContent.isFromIptv(item.contentId)
+        });
+      }
+      const own = BuiltInRows.get().map(({ ranked, ...row }) => ({
+        ...row,
+        kind: "highlight",
+        ranked,
+        cardWidth: HOME.highlight[0] + (ranked ? HOME.rankPad : 0),
+        cardHeight: HOME.highlight[1]
+      }));
+      const lead = rows.filter(({ kind }) => kind === "cw").length;
+      const placed = placeBuiltIns(rows, own, lead);
+      this.mosaic.allRows = placed;
+      return customiseRows(placed, Boolean(this.mosaic.customising));
+    },
+
+    /** Draws the rows again after something was hidden, shown or moved. */
+    refreshMosaicRows() {
+      const state = this.mosaic;
+      const previous = state.rows.map((row) => row.key);
+      clearTimeout(state.openTimer);
+      state.openKey = "";
+      const before = this.mosaicFocusedRow();
+      const focused = before?.items[this.mosaicColumn(before)];
+      this.placeMosaicRows();
+      // Focus stays on the same card, wherever it is in the row now.
+      const after = state.rows.find((row) => row.key === before?.key);
+      const at = focused && after ? after.items.map(itemKey).indexOf(itemKey(focused)) : -1;
+      if (at >= 0) state.columns.set(after.key, at);
+      state.focusedKey = keepFocus(
+        previous,
+        state.rows.filter((row) => row.items.length).map((row) => row.key),
+        state.focusedKey
+      );
+      drawHints(state.shell, state.customising, state.moving);
+      this.updateMosaicView();
+      this.restoreMosaicFocus();
+    },
+
+    placeMosaicRows() {
+      const state = this.mosaic;
+      state.rows = this.buildMosaicRows();
+      state.tops = rowTops(state.rows, state.simple ? HOME.simpleRowsTop : HOME.rowsTop);
     },
 
     render() {
@@ -183,17 +254,22 @@ export function createMosaicHome(base) {
       if (!this.container) return;
       const released = this.updateHomeStableGate();
       const state = this.mosaicState();
+      state.simple = SimpleMode.isActive();
+      // Coming back keeps the place through every redraw that follows, not just the first.
+      if (this.homeRouteEnterPending) state.returned = false;
+      if (this.isRestoringFocusFromBack) state.returned = true;
       this.mountMosaicShell();
+      state.shell.classList.toggle("is-simple", state.simple);
       if (released) {
         const previous = state.rows.filter((row) => row.items.length).map((row) => row.key);
-        state.rows = this.buildMosaicRows();
-        state.tops = rowTops(state.rows);
+        this.placeMosaicRows();
         const keys = state.rows.filter((row) => row.items.length).map((row) => row.key);
-        const moved = this.hasUserInteractedSinceHomePaint || this.isRestoringFocusFromBack;
+        const moved = this.hasUserInteractedSinceHomePaint || state.returned;
         state.focusedKey = moved ? keepFocus(previous, keys, state.focusedKey) : keys[0] || "";
         this.updateMosaicView();
         this.restoreMosaicFocus();
         this.loadMosaicWatchlist();
+        this.loadBuiltInRows();
       }
       this.renderedLayoutMode = this.layoutMode;
       this.homeRouteEnterPending = false;
@@ -243,7 +319,7 @@ export function createMosaicHome(base) {
       state.hero = element("mosaic-hero", main);
       state.heroArt = element("mosaic-hero-art", state.hero);
       element("mosaic-hero-shade", state.hero);
-      state.page = element("mosaic-page", main);
+      state.page = element("mosaic-home-page", main);
       state.heroText = element("mosaic-hero-text", state.page);
       this.bindMosaicMenu();
     },
@@ -297,12 +373,15 @@ export function createMosaicHome(base) {
           cards: new Map()
         };
         section.dataset.rowKey = row.key;
+        section.classList.toggle("is-highlight-row", row.kind === "highlight");
+        section.classList.toggle("is-ranked-row", Boolean(row.ranked));
         state.nodes.set(row.key, entry);
       }
       setTransform(entry.section, `translate3d(0,${top}px,0)`);
-      if (entry.titleText !== row.title) {
-        entry.titleText = row.title;
-        entry.title.textContent = row.title;
+      const heading = row.hidden ? `${row.title}  ·  Hidden` : row.title;
+      if (entry.titleText !== heading) {
+        entry.titleText = heading;
+        entry.title.textContent = heading;
       }
       entry.section.classList.toggle("is-focused", focused);
       const column = this.mosaicColumn(row);
@@ -341,8 +420,9 @@ export function createMosaicHome(base) {
         node.classList.toggle("is-passed", index < column);
         node.classList.toggle("is-open", index === open);
       });
-      if (row.kind === "poster") {
-        const text = focused ? this.mosaicDetails(row.items[column]) : "";
+      if (row.kind === "highlight") this.completeHighlights(row, from, to);
+      if (row.kind === "poster" || row.kind === "highlight") {
+        const text = focused ? this.mosaicRowDetails(row, column) : "";
         if (entry.detailsText !== text) {
           entry.detailsText = text;
           if (text) entry.details.innerHTML = text;
@@ -351,10 +431,26 @@ export function createMosaicHome(base) {
       }
     },
 
+    /** Under the card in focus: the details line and, for a highlighted row, what it's about. */
+    mosaicRowDetails(row, column) {
+      const item = row.items[column];
+      const line = this.mosaicDetails(item);
+      if (row.kind !== "highlight" || !item?.description) return line;
+      const about = internals.escapeHtml(item.description);
+      return `<div class="mosaic-row-line">${line}</div><p class="mosaic-row-about">${about}</p>`;
+    },
+
+    /** Logos, genres and running times for the cards on screen, which TMDB's lists come without. */
+    async completeHighlights(row, from, to) {
+      if (await BuiltInRows.complete(row.items.slice(from, to))) this.requestRender();
+    },
+
     mosaicCardSignature(row, item) {
       const id = String(item.contentId || item.id);
       return [
         id,
+        this.mosaicCardMark(row, item),
+        row.ranked && row.items.indexOf(item),
         item.poster,
         item.background,
         item.logo,
@@ -363,6 +459,21 @@ export function createMosaicHome(base) {
           ? [item.videoId, item.progressFraction, item.episodeThumbnail, item.progressStatus]
           : [isTitleItemWatched(item, this.watchedTitleIds), Boolean(this.mosaic.saved?.has(id))]
       ].join("|");
+    },
+
+    /** While customising: whether a card is hidden, or on the move. */
+    mosaicCardMark(row, item) {
+      const { customising, moving } = this.mosaic;
+      if (!customising) return "";
+      const key = itemKey(item);
+      const isMoving =
+        moving?.rowKey === row.key && (moving.itemKey === null || moving.itemKey === key);
+      return [
+        (row.hidden || row.hiddenItems?.has(key)) && "is-hidden-card",
+        isMoving && "is-moving"
+      ]
+        .filter(Boolean)
+        .join(" ");
     },
 
     createMosaicCard(row, item, index, track) {
@@ -384,15 +495,22 @@ export function createMosaicHome(base) {
         itemType: item.type || "movie",
         itemTitle: item.rawTitle || item.name || ""
       });
-      if (row.kind === "cw") this.fillContinueWatchingCard(node, row, item, index);
+      if (row.kind === "cw") this.fillContinueWatchingCard(node, item);
       else if (row.kind === "collection") this.fillCollectionCard(node, item);
+      else if (row.kind === "highlight") this.fillHighlightCard(node, row, item);
       else this.fillPosterCard(node, row, item);
+      const mark = this.mosaicCardMark(row, item);
+      if (mark) node.classList.add(...mark.split(" "));
+      if (mark.includes("is-hidden-card")) {
+        const eye = element("mosaic-hidden-mark material-icons", node);
+        eye.textContent = "visibility_off";
+      }
       return node;
     },
 
-    fillContinueWatchingCard(node, row, item, index) {
+    fillContinueWatchingCard(node, item) {
       node.dataset.action = "resumeProgress";
-      node.dataset.cwIndex = String(row.offset + index);
+      node.dataset.cwIndex = String(item.cwIndex);
       node.dataset.videoId = item.videoId || "";
       const wide = item.episodeCode ? item.episodeThumbnail : item.backdrop;
       picture("mosaic-card-art", sized(wide || item.poster, "w780"), node, item.background || "");
@@ -444,6 +562,29 @@ export function createMosaicHome(base) {
       if (this.mosaic.saved?.has(String(item.id))) element("mosaic-saved", node);
     },
 
+    /** A wide picture with the title's logo and, in a Top 20, its number behind it. */
+    fillHighlightCard(node, row, item) {
+      Object.assign(node.dataset, {
+        action: "openDetail",
+        posterSrc: item.poster,
+        backdropSrc: item.background,
+        logoSrc: item.logo,
+        catalogType: item.type
+      });
+      if (row.ranked) {
+        node.classList.add("is-ranked");
+        const rank = String(row.items.indexOf(item) + 1);
+        const number = element("mosaic-rank", node);
+        number.classList.toggle("is-long", rank.length > 1);
+        number.dataset.rank = rank;
+        element("", number).textContent = rank;
+      }
+      const card = element("mosaic-highlight", node);
+      picture("mosaic-card-art", sized(item.background, "w780"), card);
+      if (item.logo) picture("mosaic-highlight-logo", item.logo, card);
+      else element("mosaic-highlight-title", card).textContent = item.name;
+    },
+
     /** The parts of the details line, safe to put on the page. */
     mosaicDetails(item) {
       if (!item) return "";
@@ -456,11 +597,13 @@ export function createMosaicHome(base) {
 
     drawMosaicHero(row) {
       const state = this.mosaic;
+      if (state.simple) return;
       if (state.rows[0]?.kind === "cw" && state.rows[0].items.length) {
         state.heroItem = state.rows[0].items[this.mosaicColumn(state.rows[0])];
       } else {
         const featured = state.rows.find(
-          (item) => item.kind === "poster" && !item.live && item.items.length
+          (item) =>
+            (item.kind === "poster" || item.kind === "highlight") && !item.live && item.items.length
         );
         const own = row && row === state.rows[0] && row === featured ? this.mosaicColumn(row) : 0;
         state.heroItem = featured?.items[own] || null;
@@ -503,9 +646,16 @@ export function createMosaicHome(base) {
       const details = this.mosaicDetails(item);
       const episode = [item.episodeCode, item.episodeTitle].filter(Boolean).join(" • ");
       if (episode) element("mosaic-hero-episode", state.heroText).textContent = episode;
-      if (details) element("mosaic-details", state.heroText).innerHTML = details;
+      if (details) element("mosaic-hero-details", state.heroText).innerHTML = details;
       const text = item.episodeDescription || item.description;
       if (text) element("mosaic-hero-synopsis", state.heroText).textContent = text;
+    },
+
+    async loadBuiltInRows() {
+      const profile = ProfileManager.getActiveProfileId();
+      if (this.mosaic.builtInsFor !== profile) BuiltInRows.forgetPersonal();
+      this.mosaic.builtInsFor = profile;
+      if (await BuiltInRows.refresh()) this.requestRender();
     },
 
     async loadMosaicWatchlist() {
@@ -569,6 +719,7 @@ export function createMosaicHome(base) {
       clearTimeout(state.openTimer);
       state.openTimer = setTimeout(() => {
         const row = this.mosaicFocusedRow();
+        if (state.simple || state.customising) return;
         if (row?.kind !== "poster" || row.live || Router.getCurrent() !== "home") return;
         const column = this.mosaicColumn(row);
         const item = row.items[column];
@@ -579,17 +730,21 @@ export function createMosaicHome(base) {
           this.getCurrentFocusedNode() !== card
         )
           return;
-        if (!card.querySelector(".mosaic-open")) {
-          const panel = element("mosaic-open", card);
-          picture("mosaic-card-art", sized(item.background, "w780"), panel);
-          if (item.logo) picture("mosaic-open-logo", sized(item.logo, "w500"), panel);
-          else element("mosaic-open-title", panel).textContent = item.name;
-          // The panel has to be on the page closed before it can slide open.
-          void panel.offsetWidth;
-        }
+        this.addMosaicOpenPanel(card, item);
         state.openKey = `${row.key}|${column}`;
         this.updateMosaicView();
       }, OPEN_AFTER_MS);
+    },
+
+    /** The wide picture a card opens to. */
+    addMosaicOpenPanel(card, item) {
+      if (card.querySelector(".mosaic-open")) return;
+      const panel = element("mosaic-open", card);
+      picture("mosaic-card-art", sized(item.background, "w780"), panel);
+      if (item.logo) picture("mosaic-open-logo", sized(item.logo, "w500"), panel);
+      else element("mosaic-open-title", panel).textContent = item.name;
+      // The panel has to be on the page closed before it can slide open.
+      void panel.offsetWidth;
     },
 
     async loadMoreMosaic(row) {
@@ -642,6 +797,12 @@ export function createMosaicHome(base) {
         this.consumeBackRequest();
         return undefined;
       }
+      if (this.mosaic?.holdMenu || this.mosaic?.moving) {
+        event.preventDefault?.();
+        if (direction) this.moveInCustomise(direction);
+        else if (code === 13 && !event.repeat) this.mosaic.okDown = true;
+        return undefined;
+      }
       if (direction) {
         event.preventDefault?.();
         this.handleHomeDpad(event);
@@ -671,6 +832,14 @@ export function createMosaicHome(base) {
 
     onKeyUp(event) {
       if (Number(event?.keyCode || 0) !== 13) return this._homeHoldDialog ? true : undefined;
+      const state = this.mosaicState();
+      if (state.okDown) {
+        state.okDown = false;
+        event.preventDefault?.();
+        if (state.holdMenu) state.holdMenu.press();
+        else this.dropMoving();
+        return undefined;
+      }
       const hold = this.mosaicHold;
       this.mosaicHold = null;
       this.cancelPendingContinueWatchingHold();
@@ -690,6 +859,80 @@ export function createMosaicHome(base) {
       }
       this.openMosaicCard(hold.node);
       return undefined;
+    },
+
+    openHoldMenuForNode(node) {
+      if (!this.isHomeHoldTarget(node)) return false;
+      const row = this.mosaicFocusedRow();
+      const item = row?.items[Number(node.dataset.navCol)];
+      if (!item) return false;
+      // `true`: opened without OK still being held.
+      const own = (pressed) => base.openHoldMenuForNode.call(this, node, pressed);
+      if (this.mosaic.simple) {
+        // Mum mode keeps one thing to do here, with nothing to read: a channel joins or leaves her Favourites.
+        if (!row.live) return row.kind === "collection" || own();
+        const added = LiveChannels.toggleFavourite(toChannel(item));
+        const name = liveDisplayName(item.name);
+        showUpdateToast(added ? `${name} added to Favourites` : `${name} removed from Favourites`);
+        this.refreshMosaicRows();
+        return true;
+      }
+      const state = this.mosaic;
+      clearTimeout(state.openTimer);
+      const closeThen = (work) => () => {
+        this.closeCustomiseMenu();
+        work();
+      };
+      const items = customiseItems({
+        row,
+        item,
+        allRows: state.allRows,
+        customising: state.customising,
+        set: (scope, key, hide) => {
+          Customise.setHidden(scope, key, hide);
+          state.customising = state.customising || hide;
+          this.refreshMosaicRows();
+        },
+        start: (moving) => {
+          state.customising = true;
+          state.moving = moving;
+          this.refreshMosaicRows();
+        },
+        more: row.kind === "collection" ? null : () => own(true)
+      }).map((entry) => ({ ...entry, run: closeThen(entry.run) }));
+      state.holdMenu = openCustomiseMenu(state.shell, node, item.title || item.name, items);
+      return true;
+    },
+
+    closeCustomiseMenu() {
+      this.mosaic.holdMenu?.close();
+      this.mosaic.holdMenu = null;
+    },
+
+    moveInCustomise(direction) {
+      const state = this.mosaic;
+      if (state.holdMenu) {
+        state.holdMenu.move(direction);
+        return;
+      }
+      const { rowKey, itemKey: moved } = state.moving;
+      const step = { left: -1, right: 1, up: -1, down: 1 }[direction];
+      const sideways = direction === "left" || direction === "right";
+      const row = state.rows.find(({ key }) => key === rowKey);
+      if (!row || sideways !== Boolean(moved)) return;
+      if (!moved) {
+        const keys = state.rows.map(({ key }) => key);
+        if (Customise.move(ROWS_SCOPE, keys, rowKey, step)) this.refreshMosaicRows();
+        return;
+      }
+      const keys = row.items.map(itemKey);
+      if (!Customise.move(rowScope(rowKey), keys, moved, step)) return;
+      this.refreshMosaicRows();
+    },
+
+    dropMoving() {
+      this.mosaic.moving = null;
+      this.refreshMosaicRows();
     },
 
     openMosaicCard(node) {
@@ -731,6 +974,7 @@ export function createMosaicHome(base) {
         const rows = state.rows.filter((item) => item.items.length);
         const next = rows[rows.indexOf(row) + (direction === "down" ? 1 : -1)];
         if (next) this.moveMosaicFocus(next.key, this.mosaicColumn(next));
+        else if (direction === "up" && state.simple && !event.repeat) this.openSidebar();
       }
       return true;
     },
@@ -743,6 +987,26 @@ export function createMosaicHome(base) {
         this.posterHoldMenu ||
         document.body.classList.contains("nuvio-modal-open");
       if (dialogOpen) return base.consumeBackRequest.call(this);
+      const state = this.mosaicState();
+      if (state.holdMenu) {
+        this.closeCustomiseMenu();
+        return true;
+      }
+      if (state.moving) {
+        this.dropMoving();
+        return true;
+      }
+      if (state.customising) {
+        state.customising = false;
+        this.refreshMosaicRows();
+        return true;
+      }
+      if (state.simple) {
+        const at = this.mosaicFocusedRow();
+        if (at && this.mosaicColumn(at) > 0) this.moveMosaicFocus(at.key, 0);
+        else requestAppExit();
+        return true;
+      }
       const current = this.getCurrentFocusedNode();
       if (this.isSidebarNode(current)) {
         const home = this.container.querySelector('.root-sidebar [data-action="gotoHome"]');
@@ -757,6 +1021,15 @@ export function createMosaicHome(base) {
     },
 
     openSidebar() {
+      // Mum mode has no menu: the way out of the top corner is Who's watching.
+      if (this.mosaic?.simple) {
+        void ProfileManager.getProfiles().then((profiles) => {
+          if (profiles.length > 1 && Router.getCurrent() === "home") {
+            Router.navigate("profileSelection", { watching: true });
+          }
+        });
+        return true;
+      }
       const home = this.container?.querySelector('.root-sidebar [data-action="gotoHome"]');
       if (!home) return false;
       const state = this.mosaicState();
@@ -804,6 +1077,8 @@ export function createMosaicHome(base) {
       clearTimeout(state.heroTimer);
       state.heroShown = "";
       state.openKey = "";
+      this.closeCustomiseMenu();
+      Object.assign(state, { customising: false, moving: null, okDown: false });
       this.mosaicHold = null;
       return base.cleanup.apply(this, args);
     },
@@ -864,6 +1139,10 @@ export function createMosaicHome(base) {
 
     isPosterHoldTarget(node) {
       return Boolean(node?.matches?.(".mosaic-card.is-poster.focusable"));
+    },
+
+    isHomeHoldTarget(node) {
+      return Boolean(node?.matches?.(".mosaic-card.focusable"));
     },
 
     getPosterItemFromNode(node) {

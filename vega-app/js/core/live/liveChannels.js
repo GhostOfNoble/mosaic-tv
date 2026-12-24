@@ -11,6 +11,9 @@ const MAX_COUNTED = 60;
 const MAX_SAVED_LISTS = 6;
 const MAX_SAVED_CHANNELS = 400;
 
+// Settings: Live TV, and the rows of Mum mode's Home.
+const DEFAULT_OPTIONS = { startInLast: false, showFavourites: false, showMostWatched: true };
+
 const profileKey = (name) => `${name}_p${ProfileManager.getActiveProfileId() || "1"}`;
 const read = () => LocalStore.get(profileKey(KEY), null) || {};
 const update = (change) => LocalStore.set(profileKey(KEY), { ...read(), ...change });
@@ -46,6 +49,8 @@ export const LiveChannels = {
   setLastGroup: (lastGroup) => update({ lastGroup }),
   recent: () => read().recent || [],
   favourites: () => read().favourites || [],
+  options: () => ({ ...DEFAULT_OPTIONS, ...read().options }),
+  setOptions: (change) => update({ options: { ...read().options, ...change } }),
   isFavourite: (id) => (read().favourites || []).some((channel) => channel.id === id),
 
   /** Adds or removes a favourite; true when it is one now. */

@@ -68,5 +68,7 @@ test("details show two genres, the year and the running time", () => {
     ["Comedy", "Family", "2003", "1h 37m"]
   );
   assert.deepEqual(detailParts({ runtimeMinutes: 60 }), ["1h"]);
+  assert.deepEqual(detailParts({ runtime: "108 min" }), ["1h 48m"]);
+  assert.deepEqual(detailParts({ runtime: "1h 48min" }), ["1h 48m"]);
   assert.deepEqual(detailParts({}), []);
 });

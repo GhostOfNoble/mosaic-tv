@@ -43,6 +43,10 @@ const THEME_BY_ACCENT = new Map([
 
 const ACCENT_BY_THEME = {
   MOSAIC: "#e8b54e",
+  MOSAIC_NIGHT: "#e8b54e",
+  MOSAIC_CASABLANCA: "#e8b54e",
+  MOSAIC_CHEFCHAOUEN: "#e8b54e",
+  MOSAIC_FEZ: "#e8b54e",
   WHITE: "#f5f5f5",
   CRIMSON: "#e53935",
   OCEAN: "#1e88e5",
@@ -62,13 +66,16 @@ export function accentColorForTheme(themeName) {
   return String(ACCENT_BY_THEME[normalizedThemeName] || DEFAULT_THEME.accentColor).toLowerCase();
 }
 
+// Mosaic's themes share one gold, so the accent can't tell them apart.
+const isMosaicTheme = (name) => /^MOSAIC_/.test(name) && Boolean(ACCENT_BY_THEME[name]);
+
 function normalizeTheme(settings = {}) {
   const accent = String(settings?.accentColor || DEFAULT_THEME.accentColor).toLowerCase();
   const storedThemeName = String(settings?.themeName || DEFAULT_THEME.themeName).toUpperCase();
   const themeFromAccent = THEME_BY_ACCENT.get(accent);
   const themeName = String(
-    storedThemeName === "CUSTOM"
-      ? "CUSTOM"
+    storedThemeName === "CUSTOM" || isMosaicTheme(storedThemeName)
+      ? storedThemeName
       : themeFromAccent && themeFromAccent !== storedThemeName
         ? themeFromAccent
         : storedThemeName || themeFromAccent || DEFAULT_THEME.themeName

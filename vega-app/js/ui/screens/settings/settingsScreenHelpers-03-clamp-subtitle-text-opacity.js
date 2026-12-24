@@ -158,6 +158,7 @@ export const TRAKT_COMMENTS_OPTIONS = [
   { id: "off", labelKey: "trakt_setting_off" }
 ];
 
+// The Android app's order (SettingsCatalog.kt).
 export const SECTION_META = [
   {
     id: "account",
@@ -169,17 +170,12 @@ export const SECTION_META = [
     labelKey: "settings.sections.profiles.label",
     subtitleKey: "settings.sections.profiles.subtitle"
   },
-  { id: "watchParty", labelKey: "party_title", subtitleKey: "party_settings_description" },
   {
-    id: "appearance",
-    labelKey: "settings.sections.appearance.label",
-    subtitleKey: "settings.sections.appearance.subtitle"
+    id: "playback",
+    labelKey: "settings.sections.playback.label",
+    subtitleKey: "settings.sections.playback.subtitle"
   },
-  {
-    id: "layout",
-    labelKey: "settings.sections.layout.label",
-    subtitleKey: "settings.sections.layout.subtitle"
-  },
+  { id: "liveTv", label: "Live TV", subtitle: "How live channels start" },
   {
     id: "contentDiscovery",
     labelKey: "settings.sections.contentDiscovery.label",
@@ -188,15 +184,19 @@ export const SECTION_META = [
     subtitle: "Add-ons, plugins, catalogs, and discovery sources"
   },
   {
-    id: "plugins",
-    labelKey: "settings.sections.plugins.label",
-    subtitleKey: "settings.sections.plugins.subtitle",
-    hideFromNav: true
+    id: "appearance",
+    label: "Appearance",
+    subtitle: "One choice changes the colours and intros"
   },
   {
-    id: "playback",
-    labelKey: "settings.sections.playback.label",
-    subtitleKey: "settings.sections.playback.subtitle"
+    id: "layout",
+    labelKey: "settings.sections.layout.label",
+    subtitleKey: "settings.sections.layout.subtitle"
+  },
+  {
+    id: "trakt",
+    labelKey: "settings_tracking_title",
+    subtitleKey: "settings_tracking_subtitle"
   },
   {
     id: "integration",
@@ -204,9 +204,9 @@ export const SECTION_META = [
     subtitleKey: "settings.sections.integration.subtitle"
   },
   {
-    id: "trakt",
-    labelKey: "settings_tracking_title",
-    subtitleKey: "settings_tracking_subtitle"
+    id: "accessibility",
+    label: "Accessibility",
+    subtitle: "Mum mode: a simpler, bigger Mosaic, and her Home rows"
   },
   {
     id: "advanced",
@@ -217,6 +217,13 @@ export const SECTION_META = [
     id: "about",
     labelKey: "settings.sections.about.label",
     subtitleKey: "settings.sections.about.subtitle"
+  },
+  { id: "watchParty", labelKey: "party_title", subtitleKey: "party_settings_description" },
+  {
+    id: "plugins",
+    labelKey: "settings.sections.plugins.label",
+    subtitleKey: "settings.sections.plugins.subtitle",
+    hideFromNav: true
   }
 ];
 
@@ -226,6 +233,8 @@ export const SECTION_ICONS = {
   watchParty: "groups",
   appearance: "palette",
   ambient: "tv",
+  liveTv: "live_tv",
+  accessibility: "accessibility_new",
   layout: "grid_view",
   contentDiscovery: "explore",
   plugins: "build",

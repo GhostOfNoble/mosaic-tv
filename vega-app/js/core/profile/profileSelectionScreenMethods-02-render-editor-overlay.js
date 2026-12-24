@@ -87,7 +87,7 @@ export function createProfileSelectionScreenMethods02() {
                       ? `<div class="profile-editor-preview-background"><img src="${escapeHtml(previewBackgroundUrl)}" alt="" aria-hidden="true"/></div>`
                       : ""
                   }
-                  <div class="profile-editor-preview-avatar" style="background:${escapeHtml(this.editorState.selectedColorHex || getDefaultProfileColor())}">
+                  <div class="profile-editor-preview-avatar${previewAvatarUrl ? "" : " mosaic-letter"}" style="background:${escapeHtml(this.editorState.selectedColorHex || getDefaultProfileColor())}">
                     ${
                       previewAvatarUrl
                         ? `<img class="profile-editor-preview-image" src="${escapeHtml(previewAvatarUrl)}" alt="${escapeHtml(previewName)}"/>`

@@ -1,4 +1,4 @@
-import { LibraryScreen } from "../ui/screens/library/libraryScreen.js";
+import { MosaicWatchlistScreen } from "../ui/mosaic/mosaicWatchlistScreen.js";
 
 const registry =
   typeof globalThis !== "undefined" && globalThis.NuvioRouteChunks
@@ -9,4 +9,4 @@ if (!registry || typeof registry.register !== "function") {
   throw new Error("Nuvio route chunk runtime is not available");
 }
 
-registry.register("library", { LibraryScreen });
+registry.register("library", { LibraryScreen: MosaicWatchlistScreen });

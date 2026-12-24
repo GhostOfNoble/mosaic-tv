@@ -251,6 +251,12 @@ export const ThemeManager = {
     if (document.documentElement.dataset.nuvioTheme !== themeName) {
       document.documentElement.dataset.nuvioTheme = themeName;
     }
+    // For the launch intro, which plays before any profile is loaded.
+    try {
+      globalThis.localStorage?.setItem("mosaicIntroTheme", themeName);
+    } catch {
+      // The intro then keeps the default theme.
+    }
     syncBrandWordmarks();
     syncLoadingIndicatorPalette(colors);
     document.documentElement.style.setProperty("color-scheme", "dark");

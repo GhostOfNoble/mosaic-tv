@@ -65,6 +65,13 @@ export const LiveContent = {
     addonBaseUrls = new Set(live.map((addon) => normalizeUrl(addon.baseUrl)).filter(Boolean));
   },
 
+  /** Anything the IPTV add-ons serve, films and shows on demand included. */
+  isFromIptv(itemId, addonBaseUrl = null) {
+    const id = lower(itemId);
+    if (addonBaseUrl && addonBaseUrls.has(normalizeUrl(addonBaseUrl))) return true;
+    return Boolean(id) && idPrefixes.some((prefix) => id.startsWith(prefix));
+  },
+
   isLive(itemId, itemType = null, addonBaseUrl = null) {
     const id = lower(itemId);
     if (!id) return false;

@@ -1,3 +1,4 @@
+import { PlayTimer } from "../../../core/player/playTimer.js";
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods11() {
@@ -5,6 +6,7 @@ export function createStreamScreenMethods11() {
 
   return {
     cleanup() {
+      PlayTimer.sourcesClosed();
       this.unbindStreamParty();
       this.streamLoadAbortController?.abort?.();
       this.streamLoadAbortController = null;

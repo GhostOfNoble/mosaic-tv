@@ -62,24 +62,33 @@ function customThemePalette(value) {
   };
 }
 
-const palettes = {
-  // Mosaic's default theme, Majorelle: the colours of MosaicVariant.MAJORELLE in the Android app.
-  MOSAIC: {
-    "--bg-color": "#0a1432",
-    "--bg-elevated": "#0e1531",
-    "--card-bg": "#17224c",
-    // Focus rings and selected icons here use the secondary colour, so it is Mosaic's gold.
+// Mosaic's five themes (Android ui/theme/Mosaic.kt): only the ground changes. Focus rings and selected icons use the
+// secondary colour, so it is Mosaic's gold in all of them. Their page and glass are in css/mosaic.css.
+function mosaicPalette(background, elevated, card, border, focus) {
+  return {
+    "--bg-color": background,
+    "--bg-elevated": elevated,
+    "--card-bg": card,
+    "--border-color": border,
+    "--focus-bg": focus,
     "--secondary-color": "#e8b54e",
     "--secondary-variant": "#c98e1a",
     "--on-secondary": "#111111",
     "--text-color": "#ffffff",
     "--text-secondary": "#b3b3b3",
     "--text-tertiary": "#8c94aa",
-    "--border-color": "#24305c",
     "--focus-color": "#e8b54e",
-    "--focus-bg": "#1c2a5e",
     "--accent-gradient": "linear-gradient(90deg, #c98e1a 0%, #e8b54e 50%, #ffd887 100%)"
-  },
+  };
+}
+
+const palettes = {
+  // Mosaic's default theme, Majorelle: the colours of MosaicVariant.MAJORELLE in the Android app.
+  MOSAIC: mosaicPalette("#0a1432", "#0e1531", "#17224c", "#24305c", "#1c2a5e"),
+  MOSAIC_NIGHT: mosaicPalette("#0c0e13", "#111319", "#1b1f2a", "#2c3242", "#262a36"),
+  MOSAIC_CASABLANCA: mosaicPalette("#0b241e", "#0c2620", "#14392f", "#20513f", "#184b3d"),
+  MOSAIC_CHEFCHAOUEN: mosaicPalette("#0f2740", "#0d2842", "#163a5e", "#23507c", "#1d4c78"),
+  MOSAIC_FEZ: mosaicPalette("#270d15", "#2f0e15", "#461722", "#5f2432", "#5c1c2b"),
   GOLD: {
     "--bg-color": "#0f0e0b",
     "--bg-elevated": "#1d1a14",

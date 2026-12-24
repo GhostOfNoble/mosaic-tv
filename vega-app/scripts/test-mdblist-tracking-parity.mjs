@@ -705,12 +705,16 @@ let frameStarts = 0;
 let framePluginPlays = 0;
 const frameMethods = new Function(
   "internals",
+  "PlayTimer",
   frameSource.replace(/^import .*;\r?\n/gm, "").replace("export function", "function") +
     "; return createPlayerScreenMethods30();"
-)({
-  TrackingScrobbleService: { isEnabled: () => true, start: () => frameStarts++ },
-  recordDistinctPluginPlay: () => framePluginPlays++
-});
+)(
+  {
+    TrackingScrobbleService: { isEnabled: () => true, start: () => frameStarts++ },
+    recordDistinctPluginPlay: () => framePluginPlays++
+  },
+  { firstPicture() {} }
+);
 const frameScreen = {
   hasPresentedPlaybackFrame: false,
   currentEngineFsStream: {},
