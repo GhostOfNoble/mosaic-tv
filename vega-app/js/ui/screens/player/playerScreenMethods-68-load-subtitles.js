@@ -231,7 +231,7 @@ export function createPlayerScreenMethods68() {
         this.controlFocusZone = "buttons";
         this.controlFocusIndex = Math.max(
           0,
-          this.getControlDefinitions().findIndex((entry) => ["speed", "aspect", "streamInfo"].includes(entry.action))
+          this.getControlDefinitions().findIndex((entry) => ["source", "chapters", "party"].includes(entry.action))
         );
         this.renderControlButtons();
         return;
