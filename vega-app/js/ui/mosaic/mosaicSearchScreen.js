@@ -18,17 +18,17 @@ import {
   renderRootSidebar,
   setLegacySidebarExpanded
 } from "../components/sidebarNavigation.js";
-import { buildWatchedTitleIdSet, isTitleItemWatched } from "../components/watchedTitleBadge.js";
+import { buildWatchedTitleIdSet } from "../components/watchedTitleBadge.js";
 import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
 import { Router } from "../navigation/routerState.js";
 import { ScreenUtils } from "../navigation/screen.js";
 import { buildSearchTargets } from "../screens/search/searchCatalogTargets.js";
+import { createPoster, drawTitlePanel, element, icon, image, small } from "./mosaicPosters.js";
 import {
   COLUMNS,
   KEYBOARDS,
   MODES,
   ROW,
-  comingOn,
   entryRows,
   genreRows,
   moveKey,
@@ -56,34 +56,6 @@ const LIST_VIEW = 852;
 const GRID_VIEW = 876;
 const DIRECTIONS = { 37: "left", 38: "up", 39: "right", 40: "down" };
 const BROWSING = new Set(["box", "pills", "genres"]);
-
-function element(className, parent = null, text = "") {
-  const node = document.createElement("div");
-  node.className = className;
-  if (text) node.textContent = text;
-  parent?.appendChild(node);
-  return node;
-}
-
-function icon(name, parent) {
-  const node = element("mosaic-search-icon material-icons", parent, name);
-  node.setAttribute("aria-hidden", "true");
-  return node;
-}
-
-function image(src, parent, className = "") {
-  const node = document.createElement("img");
-  node.className = className;
-  node.alt = "";
-  node.decoding = "async";
-  node.addEventListener("error", () => node.remove());
-  node.src = src;
-  parent.appendChild(node);
-  return node;
-}
-
-/** A tiny copy of a TMDB picture: its colours are all that's wanted. */
-const small = (url) => String(url || "").replace(/(image\.tmdb\.org\/t\/p\/)\w+\//, "$1w92/");
 
 const inTime = (work, ms, onLate) =>
   new Promise((resolve) => {
@@ -451,28 +423,13 @@ export const MosaicSearchScreen = {
       this.cards.delete(at);
     });
     for (let at = first; at <= last; at += 1) {
-      if (!this.cards.has(at)) this.cards.set(at, this.createPoster(at, items[at]));
+      if (!this.cards.has(at))
+        this.cards.set(at, createPoster(this.track, at, items[at], this.watched));
       const focused = this.state.zone === "posters" && at === grid.at;
       this.cards.get(at).classList.toggle("is-focused", focused);
     }
     this.colourPage(this.state.zone === "posters" ? items[grid.at] : items[0]);
     if (grid.next && last >= items.length - 2 * COLUMNS) this.loadMore();
-  },
-
-  createPoster(at, item) {
-    const node = element("mosaic-search-poster", this.track);
-    node.style.left = `${8 + (at % COLUMNS) * 242}px`;
-    node.style.top = `${12 + Math.floor(at / COLUMNS) * ROW}px`;
-    if (!item) {
-      node.classList.add("is-coming");
-      return node;
-    }
-    if (item.poster) image(item.poster, node);
-    else element("mosaic-search-poster-name", node, item.name);
-    if (this.watched && isTitleItemWatched(item, this.watched)) icon("check", node);
-    const date = comingOn(item.released);
-    if (date) element("mosaic-search-poster-date", node, date);
-    return node;
   },
 
   /** The page takes on the colours of what's showing. */
@@ -490,44 +447,16 @@ export const MosaicSearchScreen = {
     const item = this.grid().items[this.grid().at];
     if (!item) return;
     this.after("details", DETAILS_MS, () => {
-      this.drawPanel(item, BrowseDetails.preview(item));
+      drawTitlePanel(this.panel, item, BrowseDetails.preview(item));
       if (BrowseDetails.has(item)) return;
       this.after("details", DETAILS_LOAD_MS - DETAILS_MS, async () => {
         const token = this.mountToken;
         const details = await BrowseDetails.load(item);
         if (token !== this.mountToken) return;
         const { items, at } = this.grid();
-        if (items[at]?.id === item.id) this.drawPanel(item, details);
+        if (items[at]?.id === item.id) drawTitlePanel(this.panel, item, details);
       });
     });
-  },
-
-  drawPanel(item, details) {
-    this.panel.innerHTML = "";
-    const name = element("mosaic-search-panel-name", this.panel);
-    if (details.logo) {
-      const logo = image(details.logo, name);
-      logo.addEventListener("error", () => {
-        name.textContent = details.title;
-      });
-    } else name.textContent = details.title;
-    const body = element("mosaic-search-panel-body", this.panel);
-    if (item.poster) image(small(item.poster), element("mosaic-search-panel-colours", body));
-    const text = element("mosaic-search-panel-text", body);
-    const line = (values, between = "  ·  ") => values.filter(Boolean).join(between);
-    const facts = line([details.year, details.runtime, details.ageRating]);
-    if (facts) element("mosaic-search-panel-facts", text, facts);
-    if (details.rating) {
-      const rating = element("mosaic-search-panel-rating", text);
-      element(`mosaic-search-source is-${details.source.toLowerCase()}`, rating, details.source);
-      element("mosaic-search-score", rating, Number(details.rating).toFixed(1));
-    }
-    if (details.genres.length) element("mosaic-search-panel-genres", text, line(details.genres));
-    element("mosaic-search-panel-divider", text);
-    if (details.overview) element("mosaic-search-panel-overview", text, details.overview);
-    if (!details.cast.length) return;
-    element("mosaic-search-panel-divider", text);
-    element("mosaic-search-panel-cast", text, line(details.cast, ", "));
   },
 
   // ---- Browsing ----
