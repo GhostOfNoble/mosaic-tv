@@ -1,6 +1,6 @@
 // Home's own rows, all from TMDB (Android: core/home/BuiltInRowsRepository.kt): Trending This Week and the two Top 20s,
 // fetched once a day, and Because You Watched and For You, made again when what's been watched or rated changes.
-// Without a TMDB key there are none.
+// The day's themed rows (SmartHighlightsRepository.kt) come from smartHighlights.js. Without a TMDB key there are none.
 import { TMDB_API_KEY } from "../../config.js";
 import { TitleRatings } from "../../data/local/titleRatingsStore.js";
 import { TmdbSettingsStore } from "../../data/local/tmdbSettingsStore.js";
@@ -8,6 +8,7 @@ import { watchedItemsRepository } from "../../data/repository/watchedItemsReposi
 import { watchProgressRepository } from "../../data/repository/watchProgressRepository.js";
 import { isWatchProgressCompleted } from "../../domain/model/watchProgress.js";
 import { ProfileManager } from "../profile/profileManager.js";
+import { Customise } from "../customise/customise.js";
 import { fetchTmdbJson, TmdbService } from "../tmdb/tmdbService.js";
 import {
   BUILT_IN,
@@ -17,6 +18,18 @@ import {
   mostRecentViewed,
   scoreForYou
 } from "./builtInRanking.js";
+import {
+  discoverQuery,
+  genreAffinity,
+  orderThemes,
+  pickThemes,
+  SMART_PREFIX,
+  smartPage,
+  THEMES_SHOWN,
+  THEMES_SPARE
+} from "./smartHighlights.js";
+import { HighlightHistory } from "./highlightHistory.js";
+import { THEMES } from "./smartHighlightThemes.js";
 
 const API = "https://api.themoviedb.org/3";
 const IMAGES = "https://image.tmdb.org/t/p";
@@ -28,9 +41,11 @@ const MAX_PENALTIES = 3;
 
 let charts = { made: "", rows: {} };
 let personal = { made: "", rows: {} };
+let themed = { made: "", rows: {} };
 let refreshing = null;
 const recommendationCache = new Map();
 const extras = new Map();
+const genreCache = new Map();
 
 const isShow = (type) => type === "series" || type === "tv";
 const language = () => TmdbSettingsStore.get().language || "en";
@@ -155,10 +170,98 @@ async function loadPersonal() {
   return true;
 }
 
+/** TMDB's genres for a title, or none when it couldn't be asked. */
+async function genresOf({ id, type }) {
+  const kind = isShow(type) ? "tv" : "movie";
+  const key = `${kind}:${id}`;
+  if (genreCache.has(key)) return genreCache.get(key);
+  const tmdbId = await TmdbService.ensureTmdbId(id, kind, { requireEnabled: false }).catch(
+    () => null
+  );
+  const answer = tmdbId && (await ask(`/${kind}/${tmdbId}`));
+  if (!answer) return [];
+  const genres = (answer.genres || []).map((genre) => genre.id);
+  genreCache.set(key, genres);
+  return genres;
+}
+
+/** A theme's films and shows in turn, or null when TMDB couldn't be asked. */
+async function themeItems(theme, today) {
+  const page = smartPage(theme.id, today);
+  const load = async (query, show) => {
+    if (!query) return [];
+    const path = `/discover/${show ? "tv" : "movie"}`;
+    const answer = await ask(path, discoverQuery(query, show, page));
+    if (!answer) return null;
+    // Not every theme has that many pages.
+    if (page > 1 && (answer.results || []).length < 6) {
+      return toItems(await ask(path, discoverQuery(query, show, 1)), show);
+    }
+    return toItems(answer, show);
+  };
+  const [films, shows] = await Promise.all([load(theme.movie, false), load(theme.show, true)]);
+  if (!films && !shows) return null;
+  const mixed = [];
+  for (let at = 0; at < Math.max(films?.length || 0, shows?.length || 0); at += 1) {
+    mixed.push(films?.[at], shows?.[at]);
+  }
+  return mixed.filter(Boolean);
+}
+
+/** The day's themed rows. They stay the same all day, so what's watched today counts from tomorrow. */
+async function loadThemed() {
+  const profile = ProfileManager.getActiveProfileId();
+  const now = new Date();
+  const today = Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
+  const isHidden = (id) => Customise.isHidden("home.rows", SMART_PREFIX + id);
+  const hidden = THEMES.map(({ id }) => id).filter(isHidden);
+  const made = JSON.stringify([profile, today, language(), hidden]);
+  if (themed.made === made) return false;
+  const [progress, watched] = await Promise.all([
+    watchProgressRepository.getAll().catch(() => []),
+    watchedItemsRepository.getAll().catch(() => [])
+  ]);
+  const ratings = TitleRatings.all();
+  const liked = forYouSeeds(progress, watched, ratings, isWatchProgressCompleted);
+  const disliked = dislikedSeeds(ratings).slice(0, MAX_PENALTIES);
+  const weighted = await Promise.all([
+    ...liked.map(async (seed) => ({ genres: await genresOf(seed), weight: 1 })),
+    ...disliked.map(async (seed) => ({ genres: await genresOf(seed), weight: -1.2 }))
+  ]);
+  const seen = HighlightHistory.get();
+  const themes = orderThemes({
+    hidden,
+    today,
+    seed: Number(profile) || 0,
+    affinity: genreAffinity(weighted),
+    lastShown: seen.themes
+  }).slice(0, THEMES_SHOWN + THEMES_SPARE);
+  const keep = isNew(progress, watched, ratings);
+  const fetched = await Promise.all(
+    themes.map(async (theme) => ({ theme, items: await themeItems(theme, today) }))
+  );
+  if (fetched.every(({ items }) => !items)) return false;
+  if (profile !== ProfileManager.getActiveProfileId()) return false;
+  const picked = pickThemes(
+    fetched.map(({ theme, items }) => ({ theme, items: (items || []).filter(keep) })),
+    seen.titles,
+    today
+  );
+  HighlightHistory.record(today, picked);
+  themed = {
+    // One that couldn't be asked is tried again at the next refresh.
+    made: fetched.some(({ items }) => !items) ? "" : made,
+    rows: Object.fromEntries(
+      picked.map(({ theme, items }) => [SMART_PREFIX + theme.id, { title: theme.title, items }])
+    )
+  };
+  return true;
+}
+
 export const BuiltInRows = {
   /** The rows there are, each with enough titles to be worth showing. */
   get() {
-    return Object.entries({ ...charts.rows, ...personal.rows })
+    return Object.entries({ ...charts.rows, ...personal.rows, ...themed.rows })
       .filter(([, { items }]) => items.length >= MIN_ITEMS)
       .map(([key, { title, items }]) => ({
         key,
@@ -171,6 +274,7 @@ export const BuiltInRows = {
   /** Another profile's personal rows never show, even for a moment. */
   forgetPersonal() {
     personal = { made: "", rows: {} };
+    themed = { made: "", rows: {} };
   },
 
   /** Asks TMDB for what's out of date. True when there is something new to draw. */
@@ -178,7 +282,7 @@ export const BuiltInRows = {
     if (!TMDB_API_KEY) return Promise.resolve(false);
     refreshing =
       refreshing ||
-      Promise.all([loadCharts(), loadPersonal()])
+      Promise.all([loadCharts(), loadPersonal(), loadThemed()])
         .then((changed) => changed.some(Boolean))
         .catch((error) => {
           console.warn("Home's own rows could not load", error);

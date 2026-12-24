@@ -8,6 +8,9 @@ const DISLIKE_PENALTY = 0.8;
 const MAX_SEEDS = 8;
 const VIEWED_AFTER_MS = 20 * 60_000;
 
+// The day's themed rows, such as Heist Night: this and the theme's id.
+export const SMART_PREFIX = "smart:";
+
 export const BUILT_IN = Object.freeze({
   trending: "builtin:trending_week",
   because: "builtin:because_you_watched",
@@ -141,9 +144,17 @@ export function scoreForYou(recommended, keep, penalties = [], limit = 20) {
     .map(({ item }) => item);
 }
 
+/** How many rows come before each of `count` themed ones: spread evenly, two to five rows apart. */
+export function spread(rowCount, count) {
+  const step = Math.min(5, Math.max(2, rowCount / (count + 1)));
+  return Array.from({ length: count }, (_, at) => Math.round(step * (at + 1))).filter(
+    (before) => before <= rowCount
+  );
+}
+
 /**
  * Home's own rows among the others: Trending and the personal rows ahead of every catalogue, each Top 20 after the
- * first catalogue of its kind. `lead` is how many rows (Continue Watching) stay at the very top.
+ * first catalogue of its kind, and the day's themed rows spread between all the others. `lead` is how many rows (Continue Watching) stay at the very top.
  */
 export function placeBuiltIns(rows, builtIns, lead) {
   const placed = [...rows];
@@ -162,6 +173,10 @@ export function placeBuiltIns(rows, builtIns, lead) {
     );
     const after = own >= 0 ? own : placed.findIndex(isCatalogue);
     placed.splice(after >= 0 ? after + 1 : placed.length, 0, row);
+  });
+  const themed = builtIns.filter(({ key }) => key.startsWith(SMART_PREFIX));
+  spread(placed.length, themed.length).forEach((before, at) => {
+    placed.splice(before + at, 0, themed[at]);
   });
   return placed;
 }
