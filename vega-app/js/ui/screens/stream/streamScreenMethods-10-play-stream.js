@@ -1,3 +1,4 @@
+import { PlayTimer } from "../../../core/player/playTimer.js";
 import { USENET_UNAVAILABLE_BADGE } from "../../../core/usenet/usenetRelease.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
@@ -237,6 +238,7 @@ export function createStreamScreenMethods10() {
         this.openP2pConsentDialog(streamId, { cachedLink, autoSelected });
         return;
       }
+      PlayTimer.sourceChosen();
       const startFromBeginning = Boolean(this.params?.startFromBeginning);
       const routeResumeProgress = {
         positionMs: Number(this.params?.resumePositionMs || 0) || 0,

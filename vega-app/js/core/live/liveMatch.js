@@ -123,7 +123,7 @@ export const LiveMatch = {
     if (Number.isFinite(released)) kickoff = Math.floor(released / 1000);
     else if (old) kickoff = ukToday(Number(old[1]), Number(old[2]), now);
     const status = String(item.status || "").trim();
-    const live = /^live/i.test(status) || /^(live|🔴)/iu.test(name);
+    const live = /^live/i.test(status) || /^(live|\ud83d\udd34)/i.test(name);
     const [first = "", score = ""] = status.split("·").map((part) => part.trim());
     const teamsPart = name
       .split(" · ")

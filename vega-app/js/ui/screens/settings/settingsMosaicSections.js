@@ -1,6 +1,7 @@
 // Mosaic's own Settings pages, as in the Android app: Appearance is the five themes, and Live TV, Accessibility and a
 // shorter Layout are sections of their own (ui/screens/settings/NobleSettings.kt, MosaicThemePicker.kt).
 import { LiveChannels } from "../../../core/live/liveChannels.js";
+import { PlayTimer } from "../../../core/player/playTimer.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { SimpleMode } from "../../../data/local/simpleModeStore.js";
 import { accentColorForTheme, ThemeStore } from "../../../data/local/themeStore.js";
@@ -53,6 +54,15 @@ export function renderLiveTvSection(screen) {
       "When the app opens, the last live channel you watched plays straight away. Back goes to Home.",
       options.startInLast,
       (startInLast) => LiveChannels.setOptions({ startInLast })
+    )
+  ])}${card("Speed", [
+    toggle(
+      screen,
+      "liveTv:playTimer",
+      "Show play timer",
+      "After each Play, shows how long it took to the picture.",
+      PlayTimer.isOn(),
+      (on) => PlayTimer.set(on)
     )
   ])}`;
 }

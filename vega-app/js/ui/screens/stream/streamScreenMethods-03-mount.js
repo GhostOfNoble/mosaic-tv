@@ -1,3 +1,4 @@
+import { PlayTimer } from "../../../core/player/playTimer.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import * as internals from "./streamScreen.js";
 
@@ -20,6 +21,7 @@ export function createStreamScreenMethods03() {
 
   return {
     async mount(params = {}, navigationContext = {}) {
+      PlayTimer.playPressed();
       streamRepository.setLocalPluginSearchPaused(false);
       this.container = document.getElementById("stream");
       ScreenUtils.show(this.container);

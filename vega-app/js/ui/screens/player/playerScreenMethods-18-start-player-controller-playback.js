@@ -1,4 +1,5 @@
 import { saveReusableStreamLink } from "../../../core/streams/streamLinkReuse.js";
+import { PlayTimer } from "../../../core/player/playTimer.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods18() {
@@ -42,6 +43,7 @@ export function createPlayerScreenMethods18() {
       };
       saveReusableStreamLink(this, sourceCandidate || this.getCurrentStreamCandidate(), { url: playbackUrl, headers: requestHeaders });
       PlayerController.setStartupPresentationAudioMuted?.(true);
+      PlayTimer.playerOpening();
       return Promise.resolve(PlayerController.play(playbackUrl, playbackContext)).catch((error) => {
         if (!this.isActiveMountToken(mountToken) || this.isExternalFrameMode()) {
           return;
