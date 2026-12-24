@@ -52,6 +52,7 @@ export function createPlayerScreenMethods27() {
         ["pause", onPause],
         ["progress", onProgress],
         ["timeupdate", onTimeUpdate],
+        ["networkspeed", () => this.leaveSlowSource?.()],
         ["loadedmetadata", onLoadedMetadata],
         ["loadeddata", onPlayable],
         ["canplay", onPlayable],

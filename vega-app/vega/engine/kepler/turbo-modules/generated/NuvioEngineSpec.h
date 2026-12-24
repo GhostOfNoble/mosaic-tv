@@ -47,6 +47,7 @@ public:
   virtual double resumePoint(std::string source, double seconds) = 0;
   virtual std::string convertAudio(std::string operation, std::string data) = 0;
   virtual com::amazon::kepler::turbomodule::ArrayBuffer decodeBase64(std::string data) = 0;
+  virtual com::amazon::kepler::turbomodule::ArrayBuffer readFilm(std::string id, double start, double length) = 0;
 
   virtual std::string openStep(std::string step) = 0;
   virtual std::string local(std::string operation, std::string data) = 0;

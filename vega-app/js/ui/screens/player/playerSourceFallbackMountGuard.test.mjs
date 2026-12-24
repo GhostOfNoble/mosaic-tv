@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import * as speed from "../../../core/player/connectionSpeed.js";
 
 const stripModule = (source) =>
   source
@@ -23,13 +24,18 @@ const flush = async () => {
   await new Promise((resolve) => setImmediate(resolve));
 };
 
-function createHarness({ nextCandidate = () => null, playStreamCandidate = async () => {} } = {}) {
+function createHarness({
+  nextCandidate = () => null,
+  playStreamCandidate = async () => {},
+  video = null
+} = {}) {
   const state = { candidateScans: 0, cacheRemovals: 0, startupErrors: 0, resolveAddons: null };
   const context = vm.createContext({
     console,
     setTimeout,
     clearTimeout,
     newerServerResume: () => false,
+    ...speed,
     WatchProgressStore: {},
     MediaServerRepository: {},
     canResolveMediaServerStream: () => false,
@@ -48,6 +54,7 @@ function createHarness({ nextCandidate = () => null, playStreamCandidate = async
     sourceFallbackKey: (c) => String(c.id || c.url || ""),
     internals: new Proxy(
       {
+        PlayerController: { video },
         PlayerSettingsStore: { get: () => ({ streamAutoPlayFallbackMaxSources: 3 }) },
         mergeStreamItems: (streams, [stream]) => [...streams, stream],
         addonRepository: {
@@ -146,5 +153,34 @@ test("playerScreenMethods-35 keeps the in-flight flag when the worker fails afte
     "a stale worker failure must not clear the active session in-flight flag"
   );
   assert.equal(screen.sourceFallbackExhausted, false);
+  assert.equal(state.startupErrors, 0);
+});
+
+test("a film the connection can't carry is swapped for a smaller source, even while it plays", async () => {
+  const video = {
+    duration: 6000,
+    currentTime: 2925,
+    buffered: { length: 1, end: () => 2926 },
+    getNetwork: () => ({ need: 25e6, speed: 10e6, loaded: 1e7 })
+  };
+  const played = [];
+  const small = { url: "https://small.example/v.mkv", behaviorHints: { videoSize: 4e9 } };
+  const { screen, state } = createHarness({
+    video,
+    nextCandidate: () => small,
+    playStreamCandidate: async (stream, options) =>
+      played.push([stream.url, options.preservePlaybackState])
+  });
+  screen.hasPresentedPlaybackFrame = true;
+  screen.streamCandidates[0].behaviorHints = { videoSize: 19e9 };
+  assert.equal(screen.leaveSlowSource(), false, "nothing smaller to go to");
+  screen.streamCandidates.push(small);
+  video.buffered.end = () => 2950;
+  assert.equal(screen.leaveSlowSource(), false, "enough in hand");
+  video.buffered.end = () => 2926;
+  assert.equal(screen.leaveSlowSource(), true);
+  state.resolveAddons([]);
+  await flush();
+  assert.deepEqual(played, [[small.url, true]]);
   assert.equal(state.startupErrors, 0);
 });

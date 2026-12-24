@@ -33,6 +33,7 @@ void NuvioEngineSpec::aggregateMethods(MethodAggregator<KeplerTurboModule>& meth
   methodAggregator.addMethod("resumePoint", &NuvioEngineSpec::resumePoint);
   methodAggregator.addMethod("convertAudio", &NuvioEngineSpec::convertAudio);
   methodAggregator.addMethod("decodeBase64", &NuvioEngineSpec::decodeBase64);
+  methodAggregator.addMethod("readFilm", &NuvioEngineSpec::readFilm);
   methodAggregator.addMethod("openStep", &NuvioEngineSpec::openStep);
   methodAggregator.addMethod("local", &NuvioEngineSpec::local);
 }

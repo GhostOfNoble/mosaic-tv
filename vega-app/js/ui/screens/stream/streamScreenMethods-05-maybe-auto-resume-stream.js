@@ -2,6 +2,7 @@ import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMa
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { BuiltInUsenetService } from "../../../core/usenet/builtInUsenetService.js";
 import { cachedStreamLinkCandidate } from "../../../core/streams/streamLinkReuse.js";
+import { sourcesThatFit, usualSeconds } from "../../../core/player/connectionSpeed.js";
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods05() {
@@ -245,7 +246,10 @@ export function createStreamScreenMethods05() {
           .filter(Boolean)
       );
       const selected = selectAutoPlayStream(
-        this.getFilteredStreams().filter((stream) => !stream.partyShared),
+        sourcesThatFit(
+          this.getFilteredStreams().filter((stream) => !stream.partyShared),
+          usualSeconds(this.params)
+        ),
         {
           mode: settings.streamAutoPlayMode,
           source: settings.streamAutoPlaySource,

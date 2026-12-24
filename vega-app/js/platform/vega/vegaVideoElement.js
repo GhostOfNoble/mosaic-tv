@@ -167,6 +167,8 @@ export function installVegaVideoElement(video) {
 
   video.canPlayType = (type) =>
     /mpegurl|dash\+xml|mp4|matroska|webm|quicktime|mp2t|x-msvideo/i.test(type) ? "maybe" : "";
+  // What the film needs and what the connection gives, while the shell reads a file.
+  video.getNetwork = () => (source ? state.network || null : null);
   video.canMeasureAudio = () => Boolean(state.canMeasureAudio);
   video.setAudioLevelListener = (listener) => {
     levelsListener = listener;
@@ -244,6 +246,7 @@ export function installVegaVideoElement(video) {
     if (event !== "pause" && event !== "playing") state.paused = pausedByPage;
     state.advancing = !state.paused && message.state.advancing;
     if (message.tracks) setTracks(message.tracks);
+    if (message.state.network) emit("networkspeed");
     if (message.audioLevels?.length && seekTarget === null) levelsListener?.(message.audioLevels);
     if (event === "seeked") {
       if (message.time !== undefined && message.time !== seekTarget) return;

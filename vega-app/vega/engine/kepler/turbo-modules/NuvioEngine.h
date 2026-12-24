@@ -28,6 +28,7 @@ class NuvioEngine : public NuvioEngineSpec {
   double resumePoint(std::string source, double seconds) override;
   std::string convertAudio(std::string operation, std::string data) override;
   com::amazon::kepler::turbomodule::ArrayBuffer decodeBase64(std::string data) override;
+  com::amazon::kepler::turbomodule::ArrayBuffer readFilm(std::string id, double start, double length) override;
   std::string openStep(std::string step) override;
   std::string local(std::string operation, std::string data) override;
   std::string stats(std::string streamId) override;
