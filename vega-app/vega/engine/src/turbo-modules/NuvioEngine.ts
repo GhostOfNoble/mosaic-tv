@@ -27,6 +27,8 @@ export interface NuvioEngine extends KeplerTurboModule {
   convertAudio: (operation: string, data: string) => string;
   // Decodes a response body; doing it in JavaScript blocks the interface.
   decodeBase64: (data: string) => ArrayBuffer;
+  // Part of a film opened with local("film"); empty while it is still downloading.
+  readFilm: (id: string, start: number, length: number) => ArrayBuffer;
   // Keeps the step a file is being opened at, and returns the one kept before.
   openStep: (step: string) => string;
   // Usenet and phone web servers: operations of vega/engine/local, JSON in and out.

@@ -292,6 +292,8 @@ bool NuvioEngineTurboModule::NuvioEngine::videoViewport(double tag, double zoom)
 // The local services are a library of their own: their Go runtime needs static
 // thread storage, which is too small for that of everything linked here. They
 // load on first use and stay loaded, as a Go runtime cannot be unloaded.
+static int (*readFilmPart)(const char*, long long, int, void*) = nullptr;
+
 std::string NuvioEngineTurboModule::NuvioEngine::local(std::string operation, std::string data) {
   static char* (*call)(const char*, const char*) = nullptr;
   static void (*release)(char*) = nullptr;
@@ -308,10 +310,23 @@ std::string NuvioEngineTurboModule::NuvioEngine::local(std::string operation, st
     }
     call = reinterpret_cast<decltype(call)>(dlsym(library, "nuvio_local_call"));
     release = reinterpret_cast<decltype(release)>(dlsym(library, "nuvio_local_free"));
+    readFilmPart = reinterpret_cast<decltype(readFilmPart)>(dlsym(library, "nuvio_film_read"));
     if (!call || !release) return "{\"error\":\"Local services invalid\"}";
   }
   char* text = call(operation.c_str(), data.c_str());
   std::string answer = text;
   release(text);
   return answer;
+}
+
+com::amazon::kepler::turbomodule::ArrayBuffer NuvioEngineTurboModule::NuvioEngine::readFilm(
+    std::string id, double start, double length) {
+  auto bytes = std::make_shared<std::vector<uint8_t>>();
+  const auto from = static_cast<long long>(start);
+  const auto size = static_cast<int>(length);
+  if (readFilmPart && size > 0 && readFilmPart(id.c_str(), from, size, nullptr)) {
+    bytes->resize(size);
+    if (!readFilmPart(id.c_str(), from, size, bytes->data())) bytes->clear();
+  }
+  return com::amazon::kepler::turbomodule::ArrayBuffer(bytes);
 }

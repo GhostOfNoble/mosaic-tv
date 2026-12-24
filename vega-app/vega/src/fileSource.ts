@@ -1,6 +1,7 @@
 import { replaceSequenceHeader } from "./videoCrop";
 import { NuvioEngine } from "nuvio-engine-vega";
 import { fromByteArray, toByteArray } from "base64-js";
+import { FilmDownload } from "./filmDownload";
 import { decodeOnce, openStep } from "./openGuard";
 import { audioSupported, missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
 import {
@@ -27,13 +28,43 @@ import { MediaSource } from "@amazon-devices/react-native-w3cmedia";
 // seek Matroska files or list audio tracks on Vega.
 const AHEAD = 30;
 const BEHIND = 15;
+// High bitrates reach the player's memory limit long before AHEAD.
+const AHEAD_BYTES = 48 * 1024 * 1024;
+const AHEAD_LEAST = 5;
+// The audio of a file sits between its video. Reading it far ahead would download
+// that video first and then again.
+const AUDIO_LEAD = 1;
 // Vega misplaces frames with negative composition offsets, which streams with
 // reordered frames have. They are raised by this many seconds and the buffer
 // takes the same amount back.
 const REORDER_MARGIN = 0.5;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function request(url: string, headers: Record<string, string>, range: string) {
+// One dropped connection must not end the film: try again, a little later each time.
+const RETRY_AFTER = [500, 1500, 4000];
+const TIMEOUT = 20000;
+
+async function request(
+  url: string,
+  headers: Record<string, string>,
+  range: string,
+  cancelled: () => boolean = () => false
+) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await requestOnce(url, headers, range);
+    } catch (error: any) {
+      if (!error?.passing || attempt >= RETRY_AFTER.length || cancelled()) throw error;
+      console.warn("Mosaic film read again", attempt + 1, String(error.message));
+      await wait(RETRY_AFTER[attempt]);
+      if (cancelled()) throw error;
+    }
+  }
+}
+
+const passing = (message: string) => Object.assign(new Error(message), { passing: true });
+
+function requestOnce(url: string, headers: Record<string, string>, range: string) {
   return new Promise<XMLHttpRequest>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("GET", url);
@@ -45,12 +76,15 @@ function request(url: string, headers: Record<string, string>, range: string) {
       // Vega also reports the headers of every redirect it follows.
       if (readyState !== 2 || status === 206 || (status >= 300 && status < 400)) return;
       // Without range support the server is sending the whole file.
+      const busy = status === 429 || status >= 500;
+      reject(busy ? passing(`HTTP ${status}`) : new Error(`HTTP ${status}`));
       xhr.abort();
-      reject(new Error(`HTTP ${status}`));
     };
     xhr.onload = () =>
       xhr.status === 206 ? resolve(xhr) : reject(new Error(`HTTP ${xhr.status}`));
-    xhr.onerror = () => reject(new Error("Network request failed"));
+    xhr.onerror = () => reject(passing("Network request failed"));
+    xhr.timeout = TIMEOUT;
+    xhr.ontimeout = () => reject(passing("Network request timed out"));
     xhr.send();
   });
 }
@@ -99,6 +133,10 @@ class Pump {
   generation = 0;
   ended = false;
   filled = false;
+  // What the player holds: end time and size of each part.
+  held: { end: number; size: number }[] = [];
+  position = 0;
+  limit = AHEAD_BYTES;
   constructor(
     readonly owner: FileSource,
     public track: any,
@@ -135,15 +173,59 @@ class Pump {
       offset += part.length;
     }
     await this.idle();
-    if (generation !== this.generation) return;
-    this.buffer.appendBuffer(data.buffer);
+    for (;;) {
+      if (generation !== this.generation) return;
+      try {
+        this.buffer.appendBuffer(data.buffer);
+        break;
+      } catch (error: any) {
+        if (!/quota/i.test(`${error?.name} ${error?.message}`)) throw error;
+        // The player is full: drop what has been played and wait for it to play on.
+        this.limit = Math.max(4 * 1024 * 1024, Math.min(this.limit, this.ahead() * 0.8));
+        console.warn("Mosaic player memory full", this.kind, Math.round(this.ahead() / 1e6), "MB");
+        await this.trim(this.owner.video.currentTime - 2);
+        await wait(500);
+      }
+    }
+    this.held.push({ end: this.position, size });
     this.filled = true;
     await this.idle();
+  }
+
+  ahead() {
+    const now = this.owner.video.currentTime;
+    return this.held.reduce((total, part) => total + (part.end > now ? part.size : 0), 0);
+  }
+
+  trimmed = 0;
+  async trim(time: number) {
+    if (time <= this.trimmed) return;
+    this.trimmed = time;
+    await this.idle();
+    this.buffer.remove(0, time);
+    this.held = this.held.filter((part) => part.end > time);
+    await this.idle();
+  }
+
+  // Whether this track is far enough ahead for now.
+  full(timestamp: number, start: number) {
+    const ahead = timestamp - Math.max(this.owner.video.currentTime, start);
+    if (ahead > AHEAD) return true;
+    if (this.kind === "audio") {
+      const video = this.owner.pumps.find((pump) => pump.kind === "video");
+      return Boolean(
+        video && !video.ended && timestamp > Math.max(video.position, start) + AUDIO_LEAD
+      );
+    }
+    return ahead > AHEAD_LEAST && this.ahead() > this.limit;
   }
 
   async start(time: number) {
     const generation = ++this.generation;
     this.ended = false;
+    this.held = [];
+    this.trimmed = 0;
+    this.position = time;
     if (this.filled) {
       await this.idle();
       this.buffer.remove(0, Infinity);
@@ -236,29 +318,20 @@ class Pump {
         throw new Error("Cannot initialize audio converter");
       }
     }
-    let trimmed = 0;
     for await (const packet of sink.packets(first)) {
       if (generation !== this.generation) return void output.cancel();
       if (this.convert) await convert(packet.data);
       else await source.add(packet, meta);
+      this.position = packet.timestamp;
       if (pending.length) {
         const parts = pending;
         pending = [];
         await this.append(parts, generation);
       }
-      while (
-        generation === this.generation &&
-        packet.timestamp > this.owner.video.currentTime + AHEAD &&
-        packet.timestamp > time + AHEAD
-      )
-        await wait(250);
+      while (generation === this.generation && this.full(packet.timestamp, time))
+        await wait(this.kind === "audio" ? 50 : 250);
       const old = this.owner.video.currentTime - BEHIND;
-      if (generation === this.generation && old > trimmed + 10) {
-        trimmed = old;
-        await this.idle();
-        this.buffer.remove(0, old);
-        await this.idle();
-      }
+      if (generation === this.generation && old > this.trimmed + 10) await this.trim(old);
     }
     if (generation !== this.generation) return;
     if (this.convert) await convert(new Uint8Array());
@@ -312,6 +385,9 @@ export class FileSource {
   audioTracks: { track: any; codec: string; playable: boolean }[] = [];
   onError: (error: unknown) => void = () => {};
   private closed = false;
+  // The player has been given this source.
+  attached = false;
+  private download: FilmDownload | null = null;
   constructor(
     readonly video: any,
     private url: string,
@@ -326,10 +402,12 @@ export class FileSource {
 
   async open(wantedAudio: number, startAt: number, zoom = 100) {
     const { headers } = this;
+    const download = (this.download = FilmDownload.start(this.url, headers));
     this.input = new Input({
       formats: [MATROSKA, WEBM, MP4, QTFF],
       source: new CustomSource({
         getSize: async () => {
+          if (download) return download.size();
           const xhr = await request(this.url, headers, "bytes=0-0");
           // Skip the add-on redirect on every later read.
           this.url = xhr.responseURL || this.url;
@@ -338,14 +416,17 @@ export class FileSource {
           return size;
         },
         read: (start, end) =>
-          readRange(
-            start,
-            end,
-            (range) => request(this.url, headers, range),
-            () => this.closed
-          ),
-        maxCacheSize: 32 * 1024 * 1024,
-        prefetchProfile: "network"
+          download
+            ? download.read(start, end)
+            : readRange(
+                start,
+                end,
+                (range) => request(this.url, headers, range, () => this.closed),
+                () => this.closed
+              ),
+        // The downloader keeps and fetches ahead by itself.
+        maxCacheSize: (download ? 12 : 32) * 1024 * 1024,
+        prefetchProfile: download ? "fileSystem" : "network"
       })
     });
     await this.step("tracks");
@@ -382,6 +463,7 @@ export class FileSource {
     // The header is enough; computing it reads the end of the file for every track.
     const duration =
       (await this.input.getDurationFromMetadata()) || (await this.input.computeDuration());
+    this.duration = Number(duration) || 0;
     if (videoTrack) this.pumps.push(new Pump(this, videoTrack, "video"));
     if (audioIndex >= 0)
       this.pumps.push(new Pump(this, this.audioTracks[audioIndex].track, "audio"));
@@ -391,6 +473,7 @@ export class FileSource {
       this.media.addEventListener("sourceopen", () => resolve())
     );
     this.video.srcObject = this.media;
+    this.attached = true;
     if (this.media.readyState !== "open") await opened;
     for (const pump of this.pumps) {
       pump.buffer = this.media.addSourceBuffer(await pump.mime());
@@ -401,6 +484,21 @@ export class FileSource {
     await Promise.all(this.pumps.map((pump) => pump.start(startAt)));
     if (startAt > 0) this.video.currentTime = startAt;
     return audioIndex;
+  }
+
+  // What the film needs and what the connection gives, in bits a second.
+  private seen: { need: number; speed: number; loaded: number } | null = null;
+  private seenAt = 0;
+  duration = 0;
+  network() {
+    if (!this.download || !this.duration || this.closed) return null;
+    if (Date.now() - this.seenAt < 1000) return this.seen;
+    this.seenAt = Date.now();
+    try {
+      const { size, speed, loaded } = this.download.state();
+      this.seen = { need: Math.round((size * 8) / this.duration), speed, loaded };
+    } catch {}
+    return this.seen;
   }
 
   canPlayAudio(index: number) {
@@ -505,5 +603,6 @@ export class FileSource {
     for (const pump of this.pumps) pump.generation++;
     if (this.pumps.some((pump) => pump.convert)) NuvioEngine.convertAudio("close", "");
     this.input?.dispose();
+    this.download?.close();
   }
 }

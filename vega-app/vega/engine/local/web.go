@@ -307,6 +307,27 @@ func call(operation string, data []byte) (any, error) {
 			return nil, err
 		}
 		return map[string]bool{"sent": web.respond(answer)}, nil
+	case "film":
+		var options filmOptions
+		if err := decode(&options); err != nil {
+			return nil, err
+		}
+		return map[string]string{"id": openFilm(options)}, nil
+	case "film-state", "film-close":
+		var options struct {
+			ID string `json:"id"`
+		}
+		if err := decode(&options); err != nil {
+			return nil, err
+		}
+		if operation == "film-close" {
+			closeFilm(options.ID)
+			return map[string]bool{"closed": true}, nil
+		}
+		if f := filmByID(options.ID); f != nil {
+			return f.state(), nil
+		}
+		return nil, errFilmGone
 	case "addresses":
 		return map[string]any{"addresses": addresses()}, nil
 	}

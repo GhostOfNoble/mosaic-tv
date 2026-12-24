@@ -16,7 +16,7 @@ import {
   setAdaptiveAudioSink
 } from "./adaptiveAudioMeter";
 import { FileSource } from "./fileSource";
-import { frozenStep, openEnded } from "./openGuard";
+import { frozenStep, openEnded, openStarted } from "./openGuard";
 import { getShaka } from "./shaka";
 
 export type Scaling = string;
@@ -28,6 +28,8 @@ type AudioDelay = { delayMs: number; language: string | null } | null;
 type Send = (session: number, message: object) => void;
 
 const EVENTS = ["loadedmetadata", "canplay", "playing", "waiting", "pause", "ended"];
+// Raw live channels show their picture about three seconds after opening.
+const SILENT_START = 4000;
 const MIME = { hls: "application/x-mpegurl", dash: "application/dash+xml" };
 const nativeCtr: BlockCipher = async (key, iv, data) => {
   const { subtle } = (globalThis as any).crypto;
@@ -54,6 +56,12 @@ class Session {
   closed = false;
   // The source has been handed to the player, which may not have announced it.
   loaded = false;
+  // Reads of a film that failed while it played, since it last played on for a while.
+  repairs = 0;
+  repairing = false;
+  repairedAt = 0;
+  // The player has a film's address itself, where a jump can lock up the app.
+  direct = false;
   wantsPlay = false;
   started = false;
   seekTo: number | null = null;
@@ -97,11 +105,11 @@ class Session {
     this.clock = idle ? NaN : time;
     if (idle || !this.wantsPlay) this.playingSince = 0;
     else this.playingSince ||= Date.now();
-    if (this.started) return;
+    if (this.started) return this.tellSystem();
     if (!this.moving) {
       if (!this.playingSince || this.file) return;
       const opened = video.readyState > 0 || video.videoWidth > 0;
-      if (Date.now() - this.playingSince < (opened ? 3000 : 12000)) return;
+      if (Date.now() - this.playingSince < (opened ? 3000 : SILENT_START)) return;
       this.silent = true;
     }
     this.started = true;
@@ -109,7 +117,23 @@ class Session {
       "Mosaic start inferred",
       JSON.stringify({ silent: this.silent, time, readyState: video.readyState })
     );
+    this.tellSystem();
     this.report("playing");
+  }
+
+  // Vega's screensaver stays away only while the player says it is playing, and
+  // Amazon's player says so only on its "playing" event. Raw live channels never
+  // send one, so say it for them, and again now and then.
+  toldAt = 0;
+  tellSystem() {
+    const { video } = this;
+    if (!this.started || video.paused || Date.now() - this.toldAt < 60000) return;
+    this.toldAt = Date.now();
+    try {
+      video.constructor.playerSessionClient?.eventListeners?.playing?.();
+    } catch (error) {
+      console.warn("Mosaic could not report playback", String(error));
+    }
   }
 
   readyState() {
@@ -149,7 +173,8 @@ class Session {
         buffered: buffered?.length ? buffered.end(buffered.length - 1) : 0,
         width: this.file?.width || video.videoWidth,
         height: this.file?.height || video.videoHeight,
-        advancing: this.started && !video.paused && !video.seeking && readyState >= 3
+        advancing: this.started && !video.paused && !video.seeking && readyState >= 3,
+        network: this.file?.network() || null
       },
       ...extra
     });
@@ -174,7 +199,7 @@ class Session {
         if (name === "canplay" && this.resumeAt !== null) {
           const time = this.resumeAt;
           this.resumeAt = null;
-          if (time > 0 && Math.abs(this.video.currentTime - time) > 0.75) {
+          if (time > 0 && !this.direct && Math.abs(this.video.currentTime - time) > 0.75) {
             this.video.currentTime = time;
           }
         }
@@ -191,7 +216,9 @@ class Session {
       if (this.started || !this.file) this.fail(this.video.error);
     });
     this.timer = setInterval(() => {
-      if (this.closed) return;
+      // Until the source is attached there is nothing to ask the player, and each
+      // question holds up the interface until the player answers.
+      if (this.closed || !(this.loaded || this.file?.attached || this.adaptive)) return;
       this.watchClock();
       this.report("timeupdate");
     }, 250);
@@ -306,8 +333,9 @@ class Session {
     });
   }
 
-  openUrl() {
+  openUrl(film = false) {
     this.file = null;
+    this.direct = film;
     // The native player rejects the source when the header list is empty.
     const headers = Object.keys(this.headers).length ? this.headers : null;
     this.video.setSrcWithCustomHeaders(this.url, headers);
@@ -321,11 +349,12 @@ class Session {
   }
 
   async readFile(startAt: number) {
-    // Reading a file froze the app last time: let the player open this one.
-    if (frozenStep()) return this.openUrl();
+    // This film froze the app last time: let the player open it by itself.
+    if (frozenStep(this.url)) return this.openUrl(true);
     const file = (this.file = new FileSource(this.video, this.url, this.headers));
-    file.onError = (error) => this.fail(error);
+    file.onError = (error) => this.repair(file, error);
     try {
+      openStarted(this.url);
       this.audio = await file.open(this.audio, startAt, this.zoom);
       openEnded("ready");
       if (this.sampling && !this.closed) file.measure(true, startAt);
@@ -335,10 +364,44 @@ class Session {
       if (this.closed) return;
       if (this.started || error instanceof UnsupportedVideoCodec) throw error;
       // Containers or servers the reader cannot handle: let the player try the URL.
-      console.warn("File reader unavailable", String((error as any)?.message || error));
-      this.openUrl();
+      const reason = String((error as any)?.message || error);
+      console.warn("File reader unavailable", reason);
+      // Raw streams are no format of the reader, and servers without ranges answer 200.
+      this.openUrl(!/unrecogni|unsupported|HTTP 200/i.test(reason));
     }
   }
+
+  // Reading failed for good while the film was open. Open it again where it was,
+  // a few times, before the page is told: an error there ends the film.
+  async repair(file: FileSource, error: any) {
+    if (this.closed || this.file !== file || this.repairing) return;
+    const time = this.video.currentTime > 0 ? this.video.currentTime : this.lastPosition;
+    if (time > this.repairedAt + 60) this.repairs = 0;
+    if (this.repairs >= 3) return this.fail(error);
+    this.repairs += 1;
+    this.repairing = true;
+    this.repairedAt = time;
+    console.warn(
+      "Mosaic film reopened",
+      this.repairs,
+      Math.round(time),
+      String(error?.message || error)
+    );
+    this.enqueue(async () => {
+      try {
+        if (this.closed || this.file !== file) return;
+        file.close();
+        await new Promise((resolve) => setTimeout(resolve, 1000 * this.repairs));
+        if (this.closed) return;
+        await this.openFile(this.seekTo !== null && this.video.seeking ? this.seekTo : time);
+        this.video.playbackRate = this.rate;
+        if (this.wantsPlay) this.start();
+      } finally {
+        this.repairing = false;
+      }
+    });
+  }
+  enqueue: (task: () => Promise<unknown>) => void = (task) => void task();
 
   tracks(): Track[] {
     if (this.file) return this.file.describeAudio(this.audio);
@@ -380,7 +443,12 @@ class Session {
       return;
     }
     if (this.file) await this.file.seek(time);
-    else {
+    else if (this.direct) {
+      // The player searches a Matroska file from its start on this thread, and
+      // the system closes the app after five seconds of that.
+      console.warn("Mosaic jump skipped", Math.round(time));
+      this.report("seeked", { time });
+    } else {
       this.video.currentTime = time;
       this.adaptiveMeter?.seek(time);
     }
@@ -442,6 +510,7 @@ export class NativePlayer {
   ) {}
 
   run(session: Session, task: () => Promise<unknown>) {
+    session.enqueue = (next) => this.run(session, next);
     this.queue = this.queue
       .then(() => (session.closed ? undefined : task()))
       .catch((error) => {

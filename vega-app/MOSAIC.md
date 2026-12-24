@@ -20,6 +20,17 @@ In this repo: `git apply --3way --directory=vega-app /tmp/up.patch`, then update
   The release tag `v…-noble.<build>` is read as version `1.0.<build>`.
 - The theme and font stay on the device and aren't synced, so the official Nuvio app on the same account keeps its own.
 
+## How films are read
+
+- `vega/engine/local/film.go` downloads the film on its own threads: five connections, up to six tries for each part, a
+  fresh link when one runs out. `vega/src/filmDownload.ts` only copies finished bytes from it, because work on the
+  interface thread makes Vega close the app. If it can't start, the older reader in `fileSource.ts` is used.
+- A failed read reopens the film where it was, three times at most (`Session.repair`).
+- When the player opens a film by itself, jumps are skipped: it would search the file on the interface thread.
+- `js/core/player/connectionSpeed.js` leaves out sources the measured connection can't carry, and swaps an automatically
+  chosen one that turns out too slow.
+- Log lines to look for start with "Mosaic".
+
 ## Building
 
 Run "Build Vega test package" in GitHub Actions. The package is kept with the run (version `0.9.<run>`), not on the

@@ -107,7 +107,7 @@ async function open(t, statuses, headers) {
   await player.queue;
   return warnings.calls
     .map(({ arguments: args }) => args.join(" "))
-    .filter((line) => !line.startsWith("Mosaic open "));
+    .filter((line) => !/^Mosaic (open|film downloader) /.test(line));
 }
 
 test("the file reader follows redirects that report their own headers", async (t) => {
@@ -123,7 +123,9 @@ test("a server without ranges is reported and opened by URL", async (t) => {
 
 test("a film that froze the app opens in the native player on the next start", async (t) => {
   assert.equal(globalThis.__step, "");
-  globalThis.__step = "tracks";
+  let mark = 5381;
+  for (const letter of "https://example.test/a") mark = ((mark * 33) ^ letter.charCodeAt(0)) >>> 0;
+  globalThis.__step = `tracks:${mark.toString(36)}`;
   const { NativePlayer: Restarted } = await import(
     "data:text/javascript;base64," +
       Buffer.from(`${outputFiles[0].text}\n// restarted`).toString("base64")

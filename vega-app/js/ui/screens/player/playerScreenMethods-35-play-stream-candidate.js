@@ -4,6 +4,7 @@ import { MediaServerRepository, canResolveMediaServerStream } from "../../../dat
 import { StreamLinkCacheStore } from "../../../data/local/streamLinkCacheStore.js";
 import { findSourceRefreshCandidate, hasLikelyExpiringPlaybackCredentials } from "../../../core/player/playbackUrlCredentials.js";
 import { isSourceFallbackActive, nextSourceFallbackCandidate, sourceFallbackKey } from "../../../core/player/sourceFallback.js";
+import { isTooSlow, rememberSpeed, sourceBytes, sourcesThatFit } from "../../../core/player/connectionSpeed.js";
 import * as internals from "./playerScreenContext.js";
 import { UsenetStartupDiagnostics } from "../../../core/usenet/usenetStartupDiagnostics.js";
 
@@ -525,6 +526,7 @@ export function createPlayerScreenMethods35() {
      * Returns true when a fallback started and the error must not be shown yet.
      */
     tryFallbackToNextSourceAfterError(message = "", errorOptions = {}) {
+      const tooSlow = errorOptions.tooSlow === true;
       if (this.sourceFallbackInFlight) {
         return true;
       }
@@ -532,7 +534,7 @@ export function createPlayerScreenMethods35() {
       if (
         this.sourceFallbackExhausted ||
         !isSourceFallbackActive(settings) ||
-        this.hasPresentedPlaybackFrame ||
+        (this.hasPresentedPlaybackFrame && !tooSlow) ||
         this.isLivePlayback?.() === true
       ) {
         return false;
@@ -589,7 +591,7 @@ export function createPlayerScreenMethods35() {
           }
           while (this.sourceFallbackAttempts < maxSources) {
             const next = nextSourceFallbackCandidate({
-              streams: this.streamCandidates,
+              streams: sourcesThatFit(this.streamCandidates, Number(PlayerController.video?.duration) || 0),
               settings,
               installedAddonNames,
               triedKeys,
@@ -647,10 +649,31 @@ export function createPlayerScreenMethods35() {
         this.sourceFallbackInFlight = false;
         this.sourceFallbackExhausted = true;
         this.loadingTorrentStatus = "";
+        if (tooSlow) {
+          // The film is still playing, only slowly: better than an error.
+          this.loadingVisible = !this.hasPresentedPlaybackFrame;
+          this.updateLoadingVisibility?.();
+          return;
+        }
         const exhausted = t("player_stream_fallback_exhausted", {}, "No more working streams. Choose another source or retry.");
         this.showStartupError(String(message || "").trim() ? `${exhausted}\n${message}` : exhausted, errorOptions);
       })();
       return true;
+    },
+    /** An automatically picked film the connection can't keep up with is swapped for a smaller one, where it was. */
+    leaveSlowSource() {
+      const video = PlayerController.video;
+      const network = video?.getNetwork?.();
+      if (!rememberSpeed(network) || this.paused || this.sourceFallbackInFlight) return false;
+      const ahead = Number(video.buffered?.length ? video.buffered.end(0) : 0) - Number(video.currentTime || 0);
+      if (!isTooSlow(network, ahead)) return false;
+      const current = sourceBytes(this.getCurrentStreamCandidate?.() || {});
+      const smaller = sourcesThatFit(this.streamCandidates, Number(video.duration) || 0, network.speed).some(
+        (stream) => sourceBytes(stream) > 0 && (!current || sourceBytes(stream) < current * 0.8)
+      );
+      if (!smaller) return false;
+      console.warn("Mosaic source too slow", JSON.stringify(network));
+      return this.tryFallbackToNextSourceAfterError("", { tooSlow: true });
     },
     markPlaybackSourceFailed(url = this.activePlaybackUrl, streamCandidate = this.getCurrentStreamCandidate()) {
       const normalizedUrl = String(url || "").trim();

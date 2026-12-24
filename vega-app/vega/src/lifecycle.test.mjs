@@ -41,6 +41,7 @@ const stubs = {
       takeLevels() { const value = this.levels; this.levels = []; return value.length ? value : undefined; }
       canPlayAudio() { return true; }
       describeAudio() { return []; }
+      network() { return null; }
       seek(time) { this.calls.push(["seek", time]); this.video.currentTime = time; }
     }`
 };
@@ -534,4 +535,59 @@ test("play after a pause is never lost while the player has announced nothing", 
   player.handle({ op: "pause", session: 9 });
   player.handle({ op: "play", session: 9 });
   assert.equal(video.paused, false);
+});
+
+test("a film whose reading fails is opened again where it was, and only then given up", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const sent = [];
+  const player = new NativePlayer(
+    (_session, message) => sent.push(message),
+    () => {},
+    () => {}
+  );
+  player.handle({ op: "open", session: 1, url: "https://example.test/a.mkv", rate: 1 });
+  await player.queue;
+  const { session } = player;
+  player.handle({ op: "play", session: 1 });
+  for (let round = 1; round <= 3; round += 1) {
+    session.video.currentTime = 2925;
+    const { file } = session;
+    file.onError(new Error("Network request failed"));
+    file.onError(new Error("Network request failed"));
+    for (let i = 0; i < 20; i += 1) await Promise.resolve();
+    t.mock.timers.tick(5000);
+    await player.queue;
+    assert.notEqual(session.file, file);
+    assert.deepEqual(session.file.calls.at(-1), ["open", -1, 2925, 100]);
+    assert.equal(session.video.paused, false);
+  }
+  assert.equal(
+    sent.some(({ event }) => event === "error"),
+    false
+  );
+  session.file.onError(new Error("Network request failed"));
+  assert.equal(sent.at(-1).event, "error");
+  player.close();
+  await player.queue;
+});
+
+test("a film the player opens by itself is never searched on the interface thread", async () => {
+  const sent = [];
+  const player = new NativePlayer(
+    (_session, message) => sent.push(message),
+    () => {},
+    () => {}
+  );
+  player.handle({ op: "open", session: 1, url: "https://example.test/a.mkv", rate: 1 });
+  await player.queue;
+  const { session } = player;
+  session.file = null;
+  session.direct = true;
+  session.video.currentTime = 4;
+  player.handle({ op: "seek", session: 1, time: 2925 });
+  await player.queue;
+  assert.equal(session.video.currentTime, 4);
+  assert.deepEqual([sent.at(-1).event, sent.at(-1).time], ["seeked", 2925]);
+  player.close();
+  await player.queue;
 });
