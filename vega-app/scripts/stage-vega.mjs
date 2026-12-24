@@ -30,7 +30,10 @@ await cp(
 );
 // Nuvio's own icons, banners and launch films are not used by Mosaic: keep them out of its package.
 const brand = new URL("assets/brand/", assets);
-const mosaicBrand = ["app_logo_wordmark.png", "page_majorelle.webp"];
+const mosaicBrand = [
+  "app_logo_wordmark.png",
+  ...["majorelle", "night", "casablanca", "chefchaouen", "fez"].map((name) => `page_${name}.webp`)
+];
 for (const name of await readdir(brand)) {
   if (!mosaicBrand.includes(name)) await rm(new URL(name, brand));
 }

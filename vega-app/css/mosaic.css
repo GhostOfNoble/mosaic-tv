@@ -3,6 +3,65 @@
 :root {
   --mosaic-gold: #e8b54e;
   --mosaic-page: #0a1432 url("../assets/brand/page_majorelle.webp") center / 1920px 1080px no-repeat;
+  --mosaic-glass: linear-gradient(
+    rgba(22, 38, 96, 0.55),
+    rgba(12, 22, 62, 0.45) 50%,
+    rgba(8, 14, 40, 0.5)
+  );
+  --mosaic-card: #141d42;
+  --mosaic-dialog: #1b2036;
+  --mosaic-veil: rgba(12, 18, 46, 0.72);
+}
+
+/* The other four themes (Settings, Appearance). ThemeManager names the one in use on the page. */
+html[data-nuvio-theme="MOSAIC_NIGHT"] {
+  --mosaic-page: #0c0e13 url("../assets/brand/page_night.webp") center / 1920px 1080px no-repeat;
+  --mosaic-glass: linear-gradient(
+    rgba(44, 48, 62, 0.55),
+    rgba(26, 28, 38, 0.45) 50%,
+    rgba(14, 15, 22, 0.5)
+  );
+  --mosaic-card: #151820;
+  --mosaic-dialog: #1c202b;
+  --mosaic-veil: rgba(18, 20, 28, 0.72);
+}
+
+html[data-nuvio-theme="MOSAIC_CASABLANCA"] {
+  --mosaic-page: #0b241e url("../assets/brand/page_casablanca.webp") center / 1920px 1080px
+    no-repeat;
+  --mosaic-glass: linear-gradient(
+    rgba(20, 82, 66, 0.55),
+    rgba(11, 52, 42, 0.45) 50%,
+    rgba(6, 32, 26, 0.5)
+  );
+  --mosaic-card: #0f2f27;
+  --mosaic-dialog: #153a30;
+  --mosaic-veil: rgba(11, 42, 35, 0.72);
+}
+
+html[data-nuvio-theme="MOSAIC_CHEFCHAOUEN"] {
+  --mosaic-page: #0f2740 url("../assets/brand/page_chefchaouen.webp") center / 1920px 1080px
+    no-repeat;
+  --mosaic-glass: linear-gradient(
+    rgba(34, 86, 140, 0.55),
+    rgba(20, 56, 96, 0.45) 50%,
+    rgba(10, 34, 60, 0.5)
+  );
+  --mosaic-card: #10304f;
+  --mosaic-dialog: #163a5c;
+  --mosaic-veil: rgba(14, 39, 64, 0.72);
+}
+
+html[data-nuvio-theme="MOSAIC_FEZ"] {
+  --mosaic-page: #270d15 url("../assets/brand/page_fez.webp") center / 1920px 1080px no-repeat;
+  --mosaic-glass: linear-gradient(
+    rgba(98, 30, 44, 0.55),
+    rgba(64, 18, 30, 0.45) 50%,
+    rgba(38, 10, 18, 0.5)
+  );
+  --mosaic-card: #3a1119;
+  --mosaic-dialog: #421a24;
+  --mosaic-veil: rgba(42, 12, 20, 0.72);
 }
 
 .home-shell,
@@ -39,11 +98,7 @@ aside.home-sidebar.root-sidebar-legacy .home-nav-list {
   gap: 0;
   transform: none;
   border-radius: 56px;
-  background: linear-gradient(
-    rgba(22, 38, 96, 0.55),
-    rgba(12, 22, 62, 0.45) 50%,
-    rgba(8, 14, 40, 0.5)
-  );
+  background: var(--mosaic-glass);
   box-shadow:
     inset 0 0 0 1.5px rgba(255, 255, 255, 0.12),
     inset 0 2px 1px rgba(255, 255, 255, 0.22),
@@ -387,7 +442,7 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   top: 0;
   left: 0;
   border-radius: 24px;
-  background: #141d42;
+  background: var(--mosaic-card);
   outline: none;
   transition:
     transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -570,7 +625,7 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   width: 704px;
   height: 100%;
   z-index: 2;
-  background: #141d42;
+  background: var(--mosaic-card);
   border-radius: 24px;
   opacity: 0;
   -webkit-clip-path: inset(0 440px 0 0 round 24px);
@@ -1453,11 +1508,7 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   height: 892px;
   padding: 20px;
   border-radius: 40px;
-  background: linear-gradient(
-    rgba(22, 38, 96, 0.55),
-    rgba(12, 22, 62, 0.45) 50%,
-    rgba(8, 14, 40, 0.5)
-  );
+  background: var(--mosaic-glass);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.12);
 }
 
@@ -1625,7 +1676,7 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   height: 340px;
   overflow: hidden;
   border-radius: 24px;
-  background: #1b2036;
+  background: var(--mosaic-dialog);
 }
 
 .mosaic-search-poster img {
@@ -1715,7 +1766,7 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   flex: 1;
   overflow: hidden;
   border-radius: 40px;
-  background: rgba(12, 18, 46, 0.72);
+  background: var(--mosaic-veil);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.12);
 }
 
@@ -3210,7 +3261,7 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   height: 378px;
   overflow: hidden;
   border-radius: 24px;
-  background: #1b2036;
+  background: var(--mosaic-dialog);
 }
 
 .mosaic-title-poster img {
@@ -3864,4 +3915,141 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   margin-top: 4px;
   color: #b9c0d0;
   font-size: 25px;
+}
+
+/* ---- Settings ---- */
+
+.settings-shell .mosaic-page-title {
+  z-index: 1;
+}
+
+.settings-shell .settings-workspace,
+.settings-shell.has-collapsible-sidebar .settings-workspace,
+.settings-shell.has-modern-sidebar .settings-workspace {
+  width: 1664px;
+  height: 892px;
+  margin: 140px 60px 48px 196px;
+  border: none;
+  background: var(--mosaic-glass);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.12);
+  transition: none;
+  will-change: auto;
+}
+
+/* All twelve sections fit without scrolling. */
+.settings-shell .settings-nav-item {
+  min-height: 62px;
+  background: none;
+}
+
+.settings-shell .settings-sidebar {
+  gap: 5px;
+}
+
+.settings-shell .settings-sidebar-frame .settings-scroll-indicator {
+  display: none;
+}
+
+.settings-shell .settings-nav-label {
+  font-size: 28px;
+}
+
+.settings-shell .settings-nav-item.selected,
+.settings-shell .settings-nav-item.focused {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mosaic-themes {
+  display: flex;
+  gap: 28px;
+  padding: 32px 12px;
+}
+
+.mosaic-theme {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #f4efe4;
+  text-align: center;
+}
+
+.mosaic-theme-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 122%;
+  border-radius: 36px;
+  transition: transform 160ms ease-out;
+}
+
+.mosaic-theme-tile > .mosaic-star {
+  position: absolute;
+  top: 50%;
+  left: 19%;
+  width: 62%;
+  height: auto;
+  transform: translateY(-50%);
+}
+
+.mosaic-theme .mosaic-star {
+  background: none;
+  clip-path: none;
+  color: var(--mosaic-gold);
+}
+
+.mosaic-theme-on {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+}
+
+.mosaic-theme-on .mosaic-star {
+  width: 36px;
+  height: 36px;
+}
+
+.mosaic-theme.focused .mosaic-theme-tile {
+  box-shadow: 0 0 0 6px var(--mosaic-gold);
+  transform: scale(1.04);
+}
+
+.mosaic-theme-name {
+  display: block;
+  margin-top: 24px;
+  font:
+    400 24px Marcellus,
+    serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mosaic-theme.focused .mosaic-theme-name,
+.mosaic-theme.is-selected .mosaic-theme-name {
+  color: var(--mosaic-gold);
+}
+
+[data-theme-tile="MOSAIC"] {
+  background: radial-gradient(circle at 30% 15%, #2c50b4, #16307f 55%, #0a1640);
+}
+
+[data-theme-tile="MOSAIC_NIGHT"] {
+  background: radial-gradient(circle at 30% 15%, #1e2333, #10131c 55%, #06070b);
+}
+
+[data-theme-tile="MOSAIC_CASABLANCA"] {
+  background: radial-gradient(circle at 30% 15%, #1f7a62, #0f4a3c 55%, #072620);
+}
+
+[data-theme-tile="MOSAIC_CHEFCHAOUEN"] {
+  background: radial-gradient(circle at 30% 15%, #4a8fd0, #1e5a94 55%, #0b2a4a);
+}
+
+[data-theme-tile="MOSAIC_FEZ"] {
+  background: radial-gradient(circle at 30% 15%, #8a2338, #561424 55%, #2a0810);
 }

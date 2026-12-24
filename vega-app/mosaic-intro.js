@@ -146,8 +146,8 @@
     if (design === LAUNCH) {
       camera(ctx);
       var page = ctx.createRadialGradient(CENTRE_X, CENTRE_Y, 0, CENTRE_X, CENTRE_Y, 950);
-      page.addColorStop(0, "#21409a");
-      page.addColorStop(0.55, "#0a1640");
+      page.addColorStop(0, launchColours()[0]);
+      page.addColorStop(0.55, launchColours()[1]);
       page.addColorStop(1, "#000");
       ctx.fillStyle = page;
       ctx.fillRect(-1600, -900, 4800, 2700);
@@ -192,6 +192,27 @@
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.globalAlpha = 1;
+  }
+
+  // The intro runs before the profile is known, so it wears the theme last used on this TV (ThemeManager keeps it).
+  var THEMES = {
+    MOSAIC: ["#21409a", "#0a1640"],
+    MOSAIC_NIGHT: ["#171b26", "#06070b"],
+    MOSAIC_CASABLANCA: ["#17624f", "#072620"],
+    MOSAIC_CHEFCHAOUEN: ["#3475b2", "#0b2a4a"],
+    MOSAIC_FEZ: ["#701c2e", "#2a0810"]
+  };
+  var themeColours = null;
+  function launchColours() {
+    if (!themeColours) {
+      try {
+        themeColours = THEMES[window.localStorage.getItem("mosaicIntroTheme")];
+      } catch (error) {
+        themeColours = null;
+      }
+      themeColours = themeColours || THEMES.MOSAIC;
+    }
+    return themeColours;
   }
 
   var current = null;

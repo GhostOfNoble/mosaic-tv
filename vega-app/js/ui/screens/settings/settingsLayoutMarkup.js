@@ -40,6 +40,8 @@ const CARD_DEPTH_SURFACES = [
   ["TrailersEnabled", "settings_card_depth_surface_trailers"]
 ];
 
+const MOSAIC_LAYOUT_GROUPS = ["continueWatching", "detailPage", "streams"];
+
 /** Android focusedPosterHasOptions: Grid has no focused poster options. */
 export function layoutFocusedPosterHasOptions(layout = {}) {
   return String(layout.homeLayout || "").toLowerCase() !== "grid";
@@ -247,19 +249,6 @@ export function renderLayoutMarkup(model) {
             ${
               continueWatchingEnabled
                 ? `
-            <div class="settings-layout-grid settings-cw-style-grid">
-              ${["card", "wide", "poster"]
-                .map((style) => {
-                  const focusKey = `layout:continueWatchingCardStyle:${style}`;
-                  this.actionMap.set(focusKey, () => setLayout({ continueWatchingCardStyle: style }));
-                  return this.renderLayoutCard(
-                    { id: `cw-${style}`, labelKey: `layout_cw_card_style_${style}` },
-                    cwStyle === style,
-                    focusKey
-                  );
-                })
-                .join("")}
-            </div>
             ${this.renderToggleRow({
               focusKey: "layout:useEpisodeThumbnailsInCw",
               title: t(episodeThumbnailsApply ? "layout_use_episode_thumbnails_cw" : "layout_use_episode_thumbnails_calendar"),
@@ -606,7 +595,10 @@ export function renderLayoutMarkup(model) {
       "layout_section_streams_desc",
       `<div class="settings-stack">${this.renderStreamsGroupBody(model)}</div>`
     ]
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    // Mosaic's screens have one look, so only what still changes them is offered.
+    .filter(([id]) => MOSAIC_LAYOUT_GROUPS.includes(id));
 
   return `
           ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "layout"))}

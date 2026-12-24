@@ -63,6 +63,7 @@ export function createSettingsScreenMethods01() {
       this.container.innerHTML = `
           <div class="home-shell settings-shell">
             <div class="settings-root-sidebar-slot" data-settings-root-sidebar></div>
+            <div class="mosaic-page-title"><div class="mosaic-star"></div>Settings</div>
             <div class="settings-workspace">
               <div class="settings-sidebar-frame">
                 <aside class="settings-sidebar" data-settings-nav></aside>

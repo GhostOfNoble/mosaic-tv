@@ -1,4 +1,3 @@
-import { isWatchPartySectionVisible } from "./settingsWatchPartySection.js";
 
 import { SessionStore } from "../../../core/storage/sessionStore.js";
 
@@ -200,9 +199,8 @@ export function getVisibleSections(model) {
     if (section.id === "account" || section.id === "profiles") {
       return isPrimaryProfileActive;
     }
-    if (section.id === "watchParty") {
-      return isWatchPartySectionVisible();
-    }
+    // Not in the Android app's Settings.
+    if (section.id === "watchParty") return false;
     return true;
   });
 }

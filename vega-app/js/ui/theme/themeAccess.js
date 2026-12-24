@@ -1,42 +1,23 @@
-const SUPPORTER_THEME_ENTITLEMENTS = Object.freeze({
-  GOLD: "GOLD_THEME",
-  JADE: "JADE_THEME",
-  ROSE_GOLD: "ROSE_GOLD_THEME",
-  ARCTIC_BLUE: "ARCTIC_BLUE_THEME",
-  GRAPHITE: "GRAPHITE_THEME"
-});
-
-const STANDARD_THEME_IDS = Object.freeze([
-  "WHITE",
-  "CRIMSON",
-  "OCEAN",
-  "VIOLET",
-  "EMERALD",
-  "AMBER",
-  "ROSE"
+// Mosaic has five themes, open to everyone (Android ui/theme/Mosaic.kt). Nuvio's own colours are not offered.
+export const MOSAIC_THEMES = Object.freeze([
+  { id: "MOSAIC", name: "Majorelle" },
+  { id: "MOSAIC_NIGHT", name: "Night" },
+  { id: "MOSAIC_CASABLANCA", name: "Casablanca" },
+  { id: "MOSAIC_CHEFCHAOUEN", name: "Chefchaouen" },
+  { id: "MOSAIC_FEZ", name: "Fez" }
 ]);
 
-export function availableThemeIds(access = null) {
-  const entitlements = new Set(
-    (Array.isArray(access?.entitlements) ? access.entitlements : [])
-      .map((value) => String(value || "").trim())
-      .filter(Boolean)
-  );
-  const supporterThemes = Object.entries(SUPPORTER_THEME_ENTITLEMENTS)
-    .filter(([, entitlement]) => entitlements.has(entitlement))
-    .map(([themeName]) => themeName);
-  return ["MOSAIC", ...supporterThemes, "CUSTOM", ...STANDARD_THEME_IDS];
+export function availableThemeIds() {
+  return MOSAIC_THEMES.map(({ id }) => id);
 }
 
-export function isThemeAvailable(themeName, access = null) {
-  return availableThemeIds(access).includes(String(themeName || "").toUpperCase());
+export function isThemeAvailable(themeName) {
+  return availableThemeIds().includes(String(themeName || "").toUpperCase());
 }
 
-export function resolveThemeName(themeName, access = null) {
+export function resolveThemeName(themeName) {
   const normalized = String(themeName || "")
     .trim()
     .toUpperCase();
-  return isThemeAvailable(normalized, access) ? normalized : "MOSAIC";
+  return isThemeAvailable(normalized) ? normalized : "MOSAIC";
 }
-
-export { STANDARD_THEME_IDS, SUPPORTER_THEME_ENTITLEMENTS };
