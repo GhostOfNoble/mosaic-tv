@@ -94,3 +94,53 @@ export function reconcile(state, library, now, newId) {
   }
   return next.migrated ? next : { ...next, migrated: true };
 }
+
+// ---- The Watchlist: everything saved, whichever bin it's in ----
+
+const LEADING_ARTICLE = /^(the|an|a)\s+/;
+const sortName = ({ name }) => String(name).trim().toLowerCase().replace(LEADING_ARTICLE, "");
+const byName = (a, b) => sortName(a).localeCompare(sortName(b));
+
+export const SORTS = [
+  {
+    id: "recent",
+    label: "Recently viewed",
+    compare: (a, b) => b.viewedAt - a.viewedAt || b.addedAt - a.addedAt
+  },
+  { id: "added_desc", label: "Added ↓", compare: (a, b) => b.addedAt - a.addedAt },
+  { id: "added_asc", label: "Added ↑", compare: (a, b) => a.addedAt - b.addedAt },
+  { id: "title_asc", label: "Title A-Z", compare: byName },
+  { id: "title_desc", label: "Title Z-A", compare: (a, b) => byName(b, a) }
+];
+
+export const sortOf = (state) => SORTS.find(({ id }) => id === state.sort) || SORTS[0];
+
+/** Every title in a bin, once, with when it was last added and last opened. */
+export function binnedTitles(state) {
+  const titles = new Map();
+  state.bins.forEach(({ entries }) =>
+    entries.forEach(({ key, addedAt, viewedAt }) => {
+      const known = titles.get(key) || { key, addedAt: 0, viewedAt: 0 };
+      titles.set(key, {
+        key,
+        addedAt: Math.max(known.addedAt, addedAt),
+        viewedAt: Math.max(known.viewedAt, viewedAt)
+      });
+    })
+  );
+  return [...titles.values()];
+}
+
+export const markViewed = (state, key, now) => ({
+  ...state,
+  bins: state.bins.map((bin) =>
+    holds(bin, key)
+      ? {
+          ...bin,
+          entries: bin.entries.map((entry) =>
+            entry.key === key ? { ...entry, viewedAt: now } : entry
+          )
+        }
+      : bin
+  )
+});

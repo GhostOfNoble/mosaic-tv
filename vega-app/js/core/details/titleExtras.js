@@ -141,7 +141,7 @@ export function mergeReviews(trakt, tmdb) {
     .slice(0, MAX_REVIEWS);
 }
 
-async function get(path) {
+export async function tmdbGet(path) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -171,8 +171,8 @@ export async function loadTitleExtras({ ids, isSeries }) {
   }
   if (!id) return none;
   const [people, reviews] = await Promise.all([
-    get(`${kind}/${id}/${isSeries ? "aggregate_credits" : "credits"}`),
-    get(`${kind}/${id}/reviews`)
+    tmdbGet(`${kind}/${id}/${isSeries ? "aggregate_credits" : "credits"}`),
+    tmdbGet(`${kind}/${id}/reviews`)
   ]);
   const extras = {
     credits: { cast: castFrom(people?.cast), crew: crewFrom(people?.crew) },

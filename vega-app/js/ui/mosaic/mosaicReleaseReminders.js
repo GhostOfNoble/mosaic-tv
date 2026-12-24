@@ -2,6 +2,7 @@
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { ReleaseReminders } from "../../data/local/releaseRemindersStore.js";
 import { Router } from "../navigation/router.js";
+import { checkCalendar } from "./mosaicCalendarReminders.js";
 import { element } from "./mosaicPosters.js";
 
 const CHECK_MS = 3_000;
@@ -29,6 +30,6 @@ export function startReleaseReminders() {
     const profile = String(ProfileManager.getActiveProfileId() || "");
     if (Router.getCurrent() !== "home" || checked === profile) return;
     checked = profile;
-    showNext(ReleaseReminders.takeDue());
+    showNext([...ReleaseReminders.takeDue(), ...checkCalendar()]);
   }, CHECK_MS);
 }

@@ -1,4 +1,4 @@
-import { CalendarScreen } from "../ui/screens/calendar/calendarScreen.js";
+import { MosaicCalendarScreen } from "../ui/mosaic/mosaicCalendarScreen.js";
 
 const registry =
   typeof globalThis !== "undefined" && globalThis.NuvioRouteChunks
@@ -9,4 +9,4 @@ if (!registry || typeof registry.register !== "function") {
   throw new Error("Nuvio route chunk runtime is not available");
 }
 
-registry.register("calendar", { CalendarScreen });
+registry.register("calendar", { CalendarScreen: MosaicCalendarScreen });

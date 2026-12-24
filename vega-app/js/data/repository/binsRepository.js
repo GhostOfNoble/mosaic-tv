@@ -1,11 +1,13 @@
 import {
   addToBin,
   binKey,
+  binnedTitles,
   cleanBinName,
   createBin,
   customOrder,
   emptyBins,
   holds,
+  markViewed,
   reconcile,
   removeFromBin
 } from "../../core/bins/bins.js";
@@ -66,5 +68,35 @@ export const binsRepository = {
     const bins = customOrder((await this.load()).bins);
     const key = binKey(item.itemId, item.itemType);
     return { bins, holding: bins.filter((bin) => holds(bin, key)) };
+  },
+
+  /** Every saved title once, in no order yet, and how the person likes them sorted. */
+  async watchlist() {
+    const state = await this.load();
+    const saved = await savedLibraryRepository.getAll(Number.MAX_SAFE_INTEGER);
+    const byKey = new Map(saved.map((item) => [binKey(item.contentId, item.contentType), item]));
+    const titles = binnedTitles(state)
+      .filter(({ key }) => byKey.has(key))
+      .map((title) => {
+        const item = byKey.get(title.key);
+        return {
+          ...title,
+          id: item.contentId,
+          type: item.contentType,
+          name: item.title || item.name || "",
+          poster: item.poster || "",
+          background: item.background || "",
+          addonBaseUrl: item.addonBaseUrl || ""
+        };
+      });
+    return { titles, sort: state.sort };
+  },
+
+  setSort(sort) {
+    store.set({ ...store.get(), sort });
+  },
+
+  viewed(key) {
+    store.set(markViewed(store.get(), key, Date.now()));
   }
 };
