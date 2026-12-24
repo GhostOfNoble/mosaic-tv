@@ -19,6 +19,7 @@ import {
 } from "./core/diagnostics/framePaceDiagnostics.js";
 import { detailWatchedEnrichmentService } from "./data/repository/detailWatchedEnrichmentService.js";
 import { HomeScreen, NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
+import { startInLastChannel } from "./ui/mosaic/mosaicStart.js";
 import { startMosaicMenu } from "./ui/mosaic/mosaicMenu.js";
 import { startLiveReminders } from "./ui/mosaic/mosaicLiveReminders.js";
 import { startReleaseReminders } from "./ui/mosaic/mosaicReleaseReminders.js";
@@ -1015,6 +1016,7 @@ async function bootstrapApp() {
   FocusEngine.init();
   startMosaicMenu();
   startLiveReminders();
+  startInLastChannel();
   startReleaseReminders();
   setupProviderCredentialForegroundLifecycle();
   setupTizenPlaybackLifecycle();

@@ -103,8 +103,6 @@ test("Player Interface group sits between Skip Segments and Audio", async () => 
       internals: {
         t: (key) => key,
         SECTION_META: [{ id: "playback" }],
-        TorrentSettingsStore: { get: () => ({}) },
-        P2pCacheService: { supportsCacheControls: () => false },
         Platform: {},
         TizenCapabilities: { isP2pUnsupported: () => false }
       },
@@ -112,8 +110,7 @@ test("Player Interface group sits between Skip Segments and Audio", async () => 
         renderPlaybackGroups: () => ({ stream: "<stream>", upNext: "<next>", skip: "<skip>" }),
         renderPlaybackInterfaceBody: () => "<interface>",
         renderPlaybackAudioBody: () => "<audio>",
-        renderPlaybackSubtitleBody: () => "<subtitles>",
-        renderPlaybackP2pBody: () => "<p2p>"
+        renderPlaybackSubtitleBody: () => "<subtitles>"
       }
     }
   );
@@ -137,8 +134,7 @@ test("Player Interface group sits between Skip Segments and Audio", async () => 
       "playback:toggle:skip",
       "playback:toggle:interface",
       "playback:toggle:audio",
-      "playback:toggle:subtitles",
-      "playback:toggle:p2p"
+      "playback:toggle:subtitles"
     ]
   );
   assert.deepEqual(
@@ -170,7 +166,7 @@ test("Layout and Playback render their own headings without changing the navigat
   }
 });
 
-test("discovery links navigate directly to catalog order and collections in advanced mode", async () => {
+test("the catalog order link shows in advanced mode; Mosaic leaves collections out", async () => {
   for (const { essential, canEditAddons } of [
     { essential: true, canEditAddons: true },
     { essential: false, canEditAddons: false },
@@ -200,7 +196,7 @@ test("discovery links navigate directly to catalog order and collections in adva
     const html = screen.renderContentDiscoverySection();
     assert.ok(html.indexOf("contentDiscovery:addons") < html.indexOf("contentDiscovery:servers"));
     const showCatalogOrder = !essential && canEditAddons;
-    const showCollections = !essential;
+    const showCollections = false;
     for (const [route, visible] of [
       ["catalogOrder", showCatalogOrder],
       ["collections", showCollections]
@@ -228,8 +224,6 @@ test("webOS exposes the Buffer & Network group and shows the configured size", a
       internals: {
         t: (key, params, fallback) => fallback || key,
         SECTION_META: [{ id: "playback" }],
-        TorrentSettingsStore: { get: () => ({}) },
-        P2pCacheService: { supportsCacheControls: () => false },
         Platform: { isWebOS: () => true },
         TizenCapabilities: { isP2pUnsupported: () => false },
         WebOsPlaybackBuffer: { isSupported: () => true },
@@ -243,8 +237,7 @@ test("webOS exposes the Buffer & Network group and shows the configured size", a
         renderPlaybackGroups: () => ({ stream: "<stream>", upNext: "<next>", skip: "<skip>" }),
         renderPlaybackInterfaceBody: () => "<interface>",
         renderPlaybackAudioBody: () => "<audio>",
-        renderPlaybackSubtitleBody: () => "<subtitles>",
-        renderPlaybackP2pBody: () => "<p2p>"
+        renderPlaybackSubtitleBody: () => "<subtitles>"
       }
     }
   );
@@ -271,9 +264,7 @@ test("webOS exposes the Buffer & Network group and shows the configured size", a
     { player: {}, torrent: {} }
   );
   const bufferIndex = rows.findIndex((row) => row.focusKey === "playback:toggle:buffer");
-  const p2pIndex = rows.findIndex((row) => row.focusKey === "playback:toggle:p2p");
   assert.ok(bufferIndex >= 0, "buffer group must render on supported webOS");
-  assert.ok(bufferIndex < p2pIndex, "buffer group sits before P2P");
   assert.equal(rows[bufferIndex].title, "Buffer & Network");
   assert.ok(rows[bufferIndex].bodyHtml.includes("playback:bufferSize"));
   assert.equal(actionRows[0].focusKey, "playback:bufferSize");

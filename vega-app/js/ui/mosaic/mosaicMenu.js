@@ -2,6 +2,7 @@
 // screen while focus stays in the menu, OK opens it at once, only Right goes into the page, and Back goes to Home's
 // item, then out of the app. Each screen draws its own copy of the menu, so after a change of screen this puts focus
 // back on the item the remote was on.
+import { SimpleMode } from "../../data/local/simpleModeStore.js";
 import { Platform } from "../../platform/index.js";
 import { Router } from "../navigation/router.js";
 import { requestAppExit } from "../navigation/appExit.js";
@@ -116,9 +117,35 @@ function backToMenu(event) {
   if (!screen.consumeBackRequest?.()) enterMenu(screen);
 }
 
+// In Mum mode there is no menu, and holding Back for about three seconds opens Settings: the only way there. So Back
+// acts when it's let go.
+const ESCAPE_MS = 3000;
+let backAt = 0;
+
+function onSimpleBack(event) {
+  const route = Router.getCurrent();
+  if (!backAt && (event.type === "keyup" || event.repeat)) return false;
+  if (!SimpleMode.isActive() || (route !== "home" && !sections.has(route))) return false;
+  if (event.type === "keydown") {
+    if (!event.repeat) backAt = Date.now();
+    else if (backAt > 0 && Date.now() - backAt >= ESCAPE_MS) {
+      backAt = -1;
+      Router.navigate("settings");
+    }
+  } else {
+    const held = backAt < 0;
+    backAt = 0;
+    const screen = Router.getCurrentScreen();
+    if (!held && !screen.consumeBackRequest?.()) Router.navigate("home");
+  }
+  swallow(event);
+  return true;
+}
+
 let okDown = false;
 
 function onKeyDown(event) {
+  if (Platform.isBackEvent(event) && onSimpleBack(event)) return undefined;
   const code = Number(event.keyCode || 0);
   if (hold && Router.getCurrent() === hold.route && !focusedItem()) {
     if (code === 38 || code === 40) moveHeld(code === 38 ? -1 : 1);
@@ -157,6 +184,7 @@ function onKeyDown(event) {
 }
 
 function onKeyUp(event) {
+  if (Platform.isBackEvent(event) && onSimpleBack(event)) return;
   // The OK that opened a screen mustn't be let go on whatever has focus there.
   if (!okDown || Number(event.keyCode || 0) !== 13) return;
   okDown = false;

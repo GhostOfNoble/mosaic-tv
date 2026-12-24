@@ -37,6 +37,7 @@ test("SettingsScreen.render keeps settings-slide-panel on section entry and stri
   let activeSectionId = "trakt";
   const context = vm.createContext({
     renderAmbientSection: () => "",
+    renderThemePicker: () => "",
     renderWatchPartySection: () => "",
     internals: makeInternalsProxy({
       ScreenUtils: { routeEnterClass: () => "", indexFocusables() {} },

@@ -8,6 +8,8 @@ export const HOME = Object.freeze({
   screenHeight: 1080,
   contentStart: 212,
   rowsTop: 924,
+  // Mum mode has no big picture above the rows.
+  simpleRowsTop: 144,
   rowHead: 66,
   cardTop: 6,
   gap: 20,
@@ -41,8 +43,8 @@ export function rowMetrics(row) {
 }
 
 /** Top of each row on the page. */
-export function rowTops(rows) {
-  let top = HOME.rowsTop;
+export function rowTops(rows, firstTop = HOME.rowsTop) {
+  let top = firstTop;
   return rows.map((row) => {
     const at = top;
     top += rowMetrics(row).height;

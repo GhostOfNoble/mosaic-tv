@@ -1,8 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ThemeStore } from "./themeStore.js";
-import { availableThemeIds, resolveThemeName } from "../../ui/theme/themeAccess.js";
-import { ThemeColors } from "../../ui/theme/themeColors.js";
+
+const stored = new Map();
+globalThis.localStorage = {
+  getItem: (key) => stored.get(key) ?? null,
+  setItem: (key, value) => stored.set(key, String(value)),
+  removeItem: (key) => stored.delete(key)
+};
+const { ThemeStore } = await import("./themeStore.js");
+const { availableThemeIds, resolveThemeName } = await import("../../ui/theme/themeAccess.js");
+const { ThemeColors } = await import("../../ui/theme/themeColors.js");
 
 test("each of Mosaic's five themes is kept as chosen, with the gold", () => {
   for (const themeName of availableThemeIds()) {

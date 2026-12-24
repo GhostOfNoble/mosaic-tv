@@ -1,3 +1,4 @@
+import { SimpleMode } from "../../../data/local/simpleModeStore.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods13() {
@@ -127,6 +128,11 @@ export function createSettingsScreenMethods13() {
       }
     },
     async openSidebar() {
+      // Mum mode has no menu: where it would be, you go Home.
+      if (SimpleMode.isActive()) {
+        await Router.navigate("home");
+        return;
+      }
       this.focusZone = "sidebar";
       const sidebarNodes = getRootSidebarNodes(this.container, this.layoutPrefs);
       const selectedSidebarNode = getRootSidebarSelectedNode(this.container, this.layoutPrefs);

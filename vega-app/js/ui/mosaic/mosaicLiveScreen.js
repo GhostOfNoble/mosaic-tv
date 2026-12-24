@@ -3,6 +3,7 @@
 //
 // On the stick the picture is drawn behind this page, so the page leaves a hole where the window is. Only rows near
 // the screen exist, and they move with transforms.
+import { Router } from "../navigation/router.js";
 import { catalogRepository } from "../../data/repository/catalogRepository.js";
 import { addonRepository } from "../../data/repository/addonRepository.js";
 import { LayoutPreferences } from "../../data/local/layoutPreferences.js";
@@ -10,6 +11,7 @@ import { Platform } from "../../platform/index.js";
 import { LiveChannels, liveDisplayName, toChannel } from "../../core/live/liveChannels.js";
 import { buildCategories, joinSections, liveRows } from "../../core/live/liveCategories.js";
 import { LiveGuide, nowSeconds } from "../../core/live/liveGuide.js";
+import { SimpleMode } from "../../data/local/simpleModeStore.js";
 import { showUpdateToast } from "../components/updateBanner.js";
 import { ScreenUtils } from "../navigation/screen.js";
 import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
@@ -147,7 +149,8 @@ export const MosaicLiveScreen = {
   getRouteStateKey: () => "live",
 
   /** `play`: a channel to open straight away, full screen (a reminder that has come due). */
-  async mount({ play = null } = {}) {
+  async mount({ play = null, returnHome = false } = {}) {
+    this.returnHome = returnHome;
     this.container = document.getElementById("live");
     ScreenUtils.show(this.container);
     this.mountToken = (this.mountToken || 0) + 1;
@@ -586,6 +589,11 @@ export const MosaicLiveScreen = {
   },
 
   setZone(zone) {
+    // Mum mode has no menu: where it would be, you go Home.
+    if (zone === "menu" && SimpleMode.isActive()) {
+      Router.navigate("home");
+      return;
+    }
     this.zone = zone;
     const inMenu = zone === "menu";
     this.shell.querySelectorAll(".root-sidebar .focused").forEach((node) => {
@@ -940,6 +948,7 @@ export const MosaicLiveScreen = {
   /** Back goes one step at a time: full screen, the time picked, the channels, the categories, the menu. */
   consumeBackRequest() {
     if (this.zone === "hold") this.closeHold();
+    else if (this.zone === "full" && this.returnHome) Router.navigate("home");
     else if (this.zone === "full") this.leaveFull();
     else if (this.zone === "channels" && this.cursor !== null) {
       this.cursor = null;

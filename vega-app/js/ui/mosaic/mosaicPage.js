@@ -1,6 +1,8 @@
 // What Mosaic's own pages share: the menu beside them, OK on letting go of the button, timers that end with the page,
 // a small menu on top, and the wash of colour behind everything. A page adds `draw`, `move`, `okPressed`, `enter`
 // (focus comes back from the menu) and, when Back has steps of its own, `stepBack`.
+import { SimpleMode } from "../../data/local/simpleModeStore.js";
+import { Router } from "../navigation/router.js";
 import { LayoutPreferences } from "../../data/local/layoutPreferences.js";
 import { Platform } from "../../platform/index.js";
 import {
@@ -77,6 +79,11 @@ export const mosaicPage = ({ route, action }) => ({
   },
 
   setZone(zone) {
+    // Mum mode has no menu: where it would be, you go Home.
+    if (zone === "menu" && SimpleMode.isActive()) {
+      Router.navigate("home");
+      return;
+    }
     this.state.zone = zone;
     const inMenu = zone === "menu";
     this.clearMenuFocus();
