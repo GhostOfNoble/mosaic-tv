@@ -344,7 +344,7 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   font-weight: 500;
 }
 
-.mosaic-details,
+.mosaic-hero-details,
 .mosaic-row-details {
   display: flex;
   align-items: center;
@@ -355,21 +355,21 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   white-space: nowrap;
 }
 
-.mosaic-details > span + span::before,
+.mosaic-hero-details > span + span::before,
 .mosaic-row-details > span + span::before,
-.mosaic-details > span + b,
+.mosaic-hero-details > span + b,
 .mosaic-row-details > span + b {
   margin-left: 14px;
 }
 
-.mosaic-details > span + span::before,
+.mosaic-hero-details > span + span::before,
 .mosaic-row-details > span + span::before {
   content: "•";
   margin-right: 14px;
   color: #777;
 }
 
-.mosaic-details > b + span::before,
+.mosaic-hero-details > b + span::before,
 .mosaic-row-details > b + span::before {
   display: none;
 }
@@ -4160,4 +4160,583 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
 .is-simple .mosaic-card.focused::after {
   border-width: 10px;
   border-color: #f2c25a;
+}
+
+/* ---- Collection pages ---- */
+
+.mosaic-folder {
+  color: #f4f6fb;
+}
+
+.mosaic-folder-missing {
+  position: absolute;
+  top: 500px;
+  width: 100%;
+  color: #c9ceda;
+  font-size: 32px;
+  text-align: center;
+}
+
+.mosaic-folder-title {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 68px;
+}
+
+.mosaic-folder-cover {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.mosaic-folder-cover.is-live {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mosaic-folder-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mosaic-folder-cover.is-live img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.mosaic-folder-cover .mosaic-search-icon {
+  font-size: 48px;
+}
+
+.mosaic-folder-words {
+  min-width: 0;
+}
+
+.mosaic-folder-words .mosaic-section-label,
+.mosaic-folder-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mosaic-folder-words .mosaic-section-label {
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 3px;
+  line-height: 24px;
+}
+
+.mosaic-folder-name {
+  color: #fff;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 50px;
+}
+
+.mosaic-folder .mosaic-search-panel {
+  left: 96px;
+  top: 44px;
+  height: 992px;
+  opacity: 1;
+}
+
+.mosaic-folder.is-channels .mosaic-search-panel {
+  display: none;
+}
+
+.mosaic-folder-about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 24px;
+}
+
+.mosaic-folder-about .mosaic-search-panel-name {
+  height: 160px;
+  margin-bottom: 24px;
+}
+
+.mosaic-folder-about .mosaic-search-panel-name img {
+  max-height: 144px;
+}
+
+.mosaic-folder-main {
+  position: absolute;
+  left: 596px;
+  top: 44px;
+  width: 1252px;
+  height: 1036px;
+}
+
+.mosaic-folder.is-channels .mosaic-folder-main {
+  left: 88px;
+  width: 1760px;
+}
+
+.mosaic-folder-wide-title,
+.mosaic-folder-bar {
+  position: absolute;
+  left: 8px;
+}
+
+.mosaic-folder-bar {
+  box-sizing: border-box;
+  max-width: 1236px;
+  height: 68px;
+  padding: 6px;
+  overflow: hidden;
+  border-radius: 36px;
+  background: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.05));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.13);
+}
+
+.is-channels .mosaic-folder-bar {
+  max-width: 1744px;
+}
+
+.mosaic-folder-bar.is-empty {
+  display: none;
+}
+
+.mosaic-folder-bar-track {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  width: max-content;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mosaic-folder-bar .mosaic-search-pill {
+  position: relative;
+  flex: none;
+  height: 56px;
+  border-radius: 28px;
+  white-space: nowrap;
+}
+
+.mosaic-folder-bar .mosaic-hidden-mark {
+  border-radius: 28px;
+  font-size: 32px;
+}
+
+.mosaic-folder-bar .mosaic-hidden-mark .mosaic-search-icon {
+  font-size: 32px;
+}
+
+.mosaic-folder-bar .is-moving {
+  box-shadow: inset 0 0 0 5px var(--mosaic-gold);
+}
+
+.mosaic-folder-view {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.mosaic-folder-message {
+  position: absolute;
+  left: 8px;
+  color: #c9ceda;
+  font-size: 30px;
+}
+
+/* Gold for the poster in focus, as on Home. */
+.mosaic-folder-card.is-focused {
+  box-shadow: 0 0 0 4px var(--mosaic-gold);
+}
+
+.mosaic-folder-card.is-moving::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 6px solid var(--mosaic-gold);
+  border-radius: 24px;
+}
+
+.mosaic-folder-card .mosaic-hidden-mark .mosaic-search-icon {
+  position: static;
+  padding: 0;
+  background: none;
+  font-size: 60px;
+}
+
+.mosaic-folder > .mosaic-hold {
+  background: #262626;
+}
+
+.mosaic-folder-card.is-channel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 20px 16px;
+  background: linear-gradient(#2a2f3d, #171a22);
+}
+
+.mosaic-folder-logo {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  width: 100%;
+}
+
+.mosaic-folder-logo img {
+  height: 142px;
+  object-fit: contain;
+}
+
+.mosaic-folder-channel {
+  display: -webkit-box;
+  width: 100%;
+  min-height: 84px;
+  overflow: hidden;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 28px;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Rows under a big picture. */
+.mosaic-folder.is-rows .mosaic-home-page > .mosaic-folder-title {
+  position: absolute;
+  left: 96px;
+  top: 44px;
+}
+
+.is-rows .mosaic-row-title,
+.is-rows .mosaic-row-details,
+.is-rows .mosaic-track {
+  left: 96px;
+}
+
+.is-rows .mosaic-folder-message {
+  left: 96px;
+  top: 160px;
+}
+
+.mosaic-folder-hero {
+  position: absolute;
+  left: 96px;
+  top: 140px;
+  width: 1744px;
+  height: 580px;
+  overflow: hidden;
+  border-radius: 32px;
+}
+
+.mosaic-folder-hero.is-empty {
+  display: none;
+}
+
+.mosaic-folder-hero-art,
+.mosaic-folder-hero-shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mosaic-folder-hero-shade {
+  border-radius: 32px;
+  background:
+    linear-gradient(90deg, rgba(6, 7, 11, 0.6), rgba(6, 7, 11, 0) 60%),
+    linear-gradient(rgba(6, 7, 11, 0) 30%, rgba(6, 7, 11, 0.8));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+}
+
+.mosaic-folder-hero.is-focused .mosaic-folder-hero-shade {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+.mosaic-folder-hero-words {
+  position: absolute;
+  left: 48px;
+  bottom: 124px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 800px;
+}
+
+.mosaic-folder-hero-logo {
+  max-width: 520px;
+  height: 112px;
+  margin-bottom: 20px;
+  object-fit: contain;
+  object-position: left bottom;
+}
+
+.mosaic-folder-hero-name {
+  max-width: 100%;
+  margin-bottom: 16px;
+  overflow: hidden;
+  color: #fff;
+  font:
+    400 64px/1.15 Marcellus,
+    serif;
+  letter-spacing: 2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mosaic-folder-hero-buttons {
+  position: absolute;
+  left: 48px;
+  bottom: 40px;
+  display: flex;
+  gap: 16px;
+}
+
+.mosaic-folder-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 28px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.mosaic-folder-button-icon {
+  font-size: 30px;
+}
+
+.mosaic-folder-button.is-focused {
+  background: linear-gradient(rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.24));
+  box-shadow: inset 0 0 0 3px var(--mosaic-gold);
+  color: #fff;
+  transform: scale(1.04);
+}
+
+/* ---- Football matches ---- */
+
+.mosaic-match {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 88px 20px 0;
+}
+
+.mosaic-match-when {
+  position: absolute;
+  top: 24px;
+  padding: 6px 16px;
+  border-radius: 16px;
+  background: rgba(14, 15, 20, 0.9);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: pre;
+}
+
+.mosaic-match-when.is-live,
+.mosaic-match-on {
+  background: #e5243b;
+}
+
+.mosaic-match-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 104px;
+  margin-bottom: 36px;
+}
+
+/* On a light badge, so that dark logos still show. */
+.mosaic-match-logo {
+  box-sizing: border-box;
+  width: 104px;
+  height: 104px;
+  padding: 12px;
+  border-radius: 25px;
+  background: #f4f4f6;
+}
+
+.mosaic-match-logo img,
+.mosaic-match-crest img,
+.mosaic-search-poster .mosaic-match-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mosaic-match-line {
+  width: 72px;
+  height: 6px;
+  border-radius: 4px;
+}
+
+.mosaic-match-team {
+  width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mosaic-match-team.is-long {
+  font-size: 24px;
+}
+
+.mosaic-match-versus {
+  padding: 4px 0;
+  color: #c9ceda;
+  font-size: 24px;
+}
+
+.mosaic-match-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 44px 40px;
+  border-radius: 40px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.mosaic-match-panel > .mosaic-match-logo {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 16px;
+}
+
+.mosaic-match-competition {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mosaic-match-teams {
+  display: flex;
+  width: 100%;
+  margin: 32px 0 40px;
+}
+
+.mosaic-match-teams > .mosaic-match-versus {
+  padding: 44px 8px 0;
+}
+
+.mosaic-match-side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.mosaic-match-crest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 128px;
+  height: 128px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.mosaic-match-on {
+  padding: 8px 24px;
+  border-radius: 20px;
+  font-size: 26px;
+  font-weight: 700;
+  white-space: pre;
+}
+
+.mosaic-match-score {
+  font-size: 70px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mosaic-match-note,
+.mosaic-match-small,
+.mosaic-match-venue {
+  color: #c9ceda;
+  font-size: 30px;
+}
+
+.mosaic-match-small {
+  font-size: 24px;
+}
+
+.mosaic-match-venue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  margin-top: 32px;
+  font-size: 26px;
+}
+
+.mosaic-match-venue > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mosaic-match-icon {
+  flex: none;
+  font-size: 34px;
+}
+
+.mosaic-match-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 14px 28px;
+  border-radius: 36px;
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 26px;
+  font-weight: 600;
+  white-space: pre;
+}
+
+.mosaic-match-hint.is-live {
+  background: #e6e9f0;
+  color: #0b0c12;
+}
+
+.mosaic-match-hint.is-set {
+  color: #ffc233;
 }

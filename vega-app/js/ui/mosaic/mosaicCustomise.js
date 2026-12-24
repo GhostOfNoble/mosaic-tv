@@ -7,34 +7,45 @@ import { element } from "./mosaicPosters.js";
 
 export const ROWS_SCOPE = "home.rows";
 export const rowScope = (key) => `row:${key}`;
+// Where a page keeps what's hidden and moved: Home's own places, unless it says otherwise.
+const HOME_SCOPES = { rows: ROWS_SCOPE, row: rowScope };
 export const itemKey = (item) => String(item.folderId || item.contentId || item.id);
 
 /** Rows and their cards as this profile has them. */
-export function customiseRows(rows, customising) {
-  return Customise.apply(ROWS_SCOPE, rows, ({ key }) => key, customising)
+export function customiseRows(rows, customising, scopes = HOME_SCOPES) {
+  return Customise.apply(scopes.rows, rows, ({ key }) => key, customising)
     .map((row) => ({
       ...row,
-      hidden: customising && Customise.isHidden(ROWS_SCOPE, row.key),
+      hidden: customising && Customise.isHidden(scopes.rows, row.key),
       hiddenItems: customising
         ? new Set(
-            row.items.map(itemKey).filter((key) => Customise.isHidden(rowScope(row.key), key))
+            row.items.map(itemKey).filter((key) => Customise.isHidden(scopes.row(row.key), key))
           )
         : null,
-      items: Customise.apply(rowScope(row.key), row.items, itemKey, customising)
+      items: Customise.apply(scopes.row(row.key), row.items, itemKey, customising)
     }))
     .filter((row) => row.items.length || row.loading);
 }
 
-const anyHidden = (rows) =>
-  Customise.hiddenCount(ROWS_SCOPE) > 0 ||
-  rows.some(({ key }) => Customise.hiddenCount(rowScope(key)) > 0);
+const anyHidden = (rows, scopes) =>
+  Customise.hiddenCount(scopes.rows) > 0 ||
+  rows.some(({ key }) => Customise.hiddenCount(scopes.row(key)) > 0);
 
 /** What holding OK offers, in the Android app's order and words. */
-export function customiseItems({ row, item, allRows, customising, start, set, more }) {
-  const scope = rowScope(row.key);
+export function customiseItems({
+  row,
+  item,
+  allRows,
+  customising,
+  start,
+  set,
+  more,
+  scopes = HOME_SCOPES
+}) {
+  const scope = scopes.row(row.key);
   const key = itemKey(item);
   const hidden = Customise.isHidden(scope, key);
-  const rowHidden = Customise.isHidden(ROWS_SCOPE, row.key);
+  const rowHidden = Customise.isHidden(scopes.rows, row.key);
   const show = "visibility";
   const hide = "visibility_off";
   return [
@@ -47,7 +58,7 @@ export function customiseItems({ row, item, allRows, customising, start, set, mo
     {
       icon: rowHidden ? show : hide,
       label: `${rowHidden ? "Show" : "Hide"} the row "${row.title}"`,
-      run: () => set(ROWS_SCOPE, row.key, !rowHidden)
+      run: () => set(scopes.rows, row.key, !rowHidden)
     },
     {
       icon: "swap_vert",
@@ -55,7 +66,11 @@ export function customiseItems({ row, item, allRows, customising, start, set, mo
       run: () => start({ rowKey: row.key, itemKey: null })
     },
     !customising &&
-      anyHidden(allRows) && { icon: show, label: "Show hidden items", run: () => start(null) },
+      anyHidden(allRows, scopes) && {
+        icon: show,
+        label: "Show hidden items",
+        run: () => start(null)
+      },
     more && { icon: "more_horiz", label: "More options", run: more }
   ].filter(Boolean);
 }

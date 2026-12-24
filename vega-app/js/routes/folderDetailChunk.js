@@ -1,4 +1,4 @@
-import { FolderDetailScreen } from "../ui/screens/collection/folderDetailScreen.js";
+import { MosaicFolderScreen } from "../ui/mosaic/mosaicFolderScreen.js";
 
 const registry =
   typeof globalThis !== "undefined" && globalThis.NuvioRouteChunks
@@ -9,4 +9,4 @@ if (!registry || typeof registry.register !== "function") {
   throw new Error("Nuvio route chunk runtime is not available");
 }
 
-registry.register("folderDetail", { FolderDetailScreen });
+registry.register("folderDetail", { FolderDetailScreen: MosaicFolderScreen });

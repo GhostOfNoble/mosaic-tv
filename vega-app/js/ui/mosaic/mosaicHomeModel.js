@@ -91,9 +91,17 @@ export function keepFocus(previousKeys, nextKeys, focusedKey) {
   return nextKeys[Math.min(at, nextKeys.length - 1)];
 }
 
+/** Add-ons write a running time as 108, "108 min" or "1h 48min". */
+function minutesOf(runtime) {
+  const text = String(runtime || "");
+  const [, hours = 0] = /(\d+)\s*h/i.exec(text) || [];
+  const [, rest = 0] = /(\d+)\s*(?:m|$)/i.exec(text) || [];
+  return Number(hours) * 60 + Number(rest);
+}
+
 /** "Drama • Comedy • 2003 • 1h 37m", the parts the item has. */
 export function detailParts(item) {
-  const minutes = Math.round(Number(item?.runtimeMinutes || 0));
+  const minutes = minutesOf(item?.runtimeMinutes || item?.runtime);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   const runtime =

@@ -39,7 +39,7 @@ import {
 } from "./mosaicCustomise.js";
 import { simpleRows } from "./mosaicSimpleHome.js";
 
-const OPEN_AFTER_MS = 750;
+export const OPEN_AFTER_MS = 750;
 const REPEAT_MS = 95;
 const LOAD_MORE_WITHIN = 5;
 const SKELETON_CARDS = 8;
@@ -52,7 +52,7 @@ function element(className, parent = null) {
   return node;
 }
 
-function picture(className, source, parent, fallback = "") {
+export function picture(className, source, parent, fallback = "") {
   const image = document.createElement("img");
   image.className = className;
   image.alt = "";
@@ -73,10 +73,10 @@ function picture(className, source, parent, fallback = "") {
 }
 
 // TMDB serves every size of a picture; a card doesn't need the full one.
-const sized = (url, size) =>
+export const sized = (url, size) =>
   String(url || "").replace(/(image\.tmdb\.org\/t\/p\/)(original|w1280|w780|w500)\//, `$1${size}/`);
 
-const setTransform = (node, value) => {
+export const setTransform = (node, value) => {
   if (node.mosaicTransform !== value) {
     node.mosaicTransform = value;
     node.style.transform = value;
@@ -244,13 +244,16 @@ export function createMosaicHome(base) {
       const released = this.updateHomeStableGate();
       const state = this.mosaicState();
       state.simple = SimpleMode.isActive();
+      // Coming back keeps the place through every redraw that follows, not just the first.
+      if (this.homeRouteEnterPending) state.returned = false;
+      if (this.isRestoringFocusFromBack) state.returned = true;
       this.mountMosaicShell();
       state.shell.classList.toggle("is-simple", state.simple);
       if (released) {
         const previous = state.rows.filter((row) => row.items.length).map((row) => row.key);
         this.placeMosaicRows();
         const keys = state.rows.filter((row) => row.items.length).map((row) => row.key);
-        const moved = this.hasUserInteractedSinceHomePaint || this.isRestoringFocusFromBack;
+        const moved = this.hasUserInteractedSinceHomePaint || state.returned;
         state.focusedKey = moved ? keepFocus(previous, keys, state.focusedKey) : keys[0] || "";
         this.updateMosaicView();
         this.restoreMosaicFocus();
@@ -588,7 +591,7 @@ export function createMosaicHome(base) {
       const details = this.mosaicDetails(item);
       const episode = [item.episodeCode, item.episodeTitle].filter(Boolean).join(" • ");
       if (episode) element("mosaic-hero-episode", state.heroText).textContent = episode;
-      if (details) element("mosaic-details", state.heroText).innerHTML = details;
+      if (details) element("mosaic-hero-details", state.heroText).innerHTML = details;
       const text = item.episodeDescription || item.description;
       if (text) element("mosaic-hero-synopsis", state.heroText).textContent = text;
     },
@@ -665,17 +668,21 @@ export function createMosaicHome(base) {
           this.getCurrentFocusedNode() !== card
         )
           return;
-        if (!card.querySelector(".mosaic-open")) {
-          const panel = element("mosaic-open", card);
-          picture("mosaic-card-art", sized(item.background, "w780"), panel);
-          if (item.logo) picture("mosaic-open-logo", sized(item.logo, "w500"), panel);
-          else element("mosaic-open-title", panel).textContent = item.name;
-          // The panel has to be on the page closed before it can slide open.
-          void panel.offsetWidth;
-        }
+        this.addMosaicOpenPanel(card, item);
         state.openKey = `${row.key}|${column}`;
         this.updateMosaicView();
       }, OPEN_AFTER_MS);
+    },
+
+    /** The wide picture a card opens to. */
+    addMosaicOpenPanel(card, item) {
+      if (card.querySelector(".mosaic-open")) return;
+      const panel = element("mosaic-open", card);
+      picture("mosaic-card-art", sized(item.background, "w780"), panel);
+      if (item.logo) picture("mosaic-open-logo", sized(item.logo, "w500"), panel);
+      else element("mosaic-open-title", panel).textContent = item.name;
+      // The panel has to be on the page closed before it can slide open.
+      void panel.offsetWidth;
     },
 
     async loadMoreMosaic(row) {
