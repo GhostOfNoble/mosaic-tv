@@ -3,6 +3,8 @@
 // Nuvio's Home screen still loads all the data and opens everything; this replaces only what's drawn and how the
 // remote moves. The page and each row move with transforms, and only cards near the screen exist, so the stick
 // has little to lay out while moving.
+import { BuiltInRows } from "../../core/home/builtInRows.js";
+import { placeBuiltIns } from "../../core/home/builtInRanking.js";
 import { savedLibraryRepository } from "../../data/repository/savedLibraryRepository.js";
 import { LiveContent } from "../../core/live/liveContent.js";
 import { hasMarkedFirstHomePaint, markFirstHomePaint } from "../../core/diagnostics/bootTiming.js";
@@ -205,8 +207,17 @@ export function createMosaicHome(base) {
           isIptv: (item) => LiveContent.isFromIptv(item.contentId)
         });
       }
-      this.mosaic.allRows = rows;
-      return customiseRows(rows, Boolean(this.mosaic.customising));
+      const own = BuiltInRows.get().map(({ ranked, ...row }) => ({
+        ...row,
+        kind: "highlight",
+        ranked,
+        cardWidth: HOME.highlight[0] + (ranked ? HOME.rankPad : 0),
+        cardHeight: HOME.highlight[1]
+      }));
+      const lead = rows.filter(({ kind }) => kind === "cw").length;
+      const placed = placeBuiltIns(rows, own, lead);
+      this.mosaic.allRows = placed;
+      return customiseRows(placed, Boolean(this.mosaic.customising));
     },
 
     /** Draws the rows again after something was hidden, shown or moved. */
@@ -258,6 +269,7 @@ export function createMosaicHome(base) {
         this.updateMosaicView();
         this.restoreMosaicFocus();
         this.loadMosaicWatchlist();
+        this.loadBuiltInRows();
       }
       this.renderedLayoutMode = this.layoutMode;
       this.homeRouteEnterPending = false;
@@ -361,6 +373,8 @@ export function createMosaicHome(base) {
           cards: new Map()
         };
         section.dataset.rowKey = row.key;
+        section.classList.toggle("is-highlight-row", row.kind === "highlight");
+        section.classList.toggle("is-ranked-row", Boolean(row.ranked));
         state.nodes.set(row.key, entry);
       }
       setTransform(entry.section, `translate3d(0,${top}px,0)`);
@@ -406,8 +420,9 @@ export function createMosaicHome(base) {
         node.classList.toggle("is-passed", index < column);
         node.classList.toggle("is-open", index === open);
       });
-      if (row.kind === "poster") {
-        const text = focused ? this.mosaicDetails(row.items[column]) : "";
+      if (row.kind === "highlight") this.completeHighlights(row, from, to);
+      if (row.kind === "poster" || row.kind === "highlight") {
+        const text = focused ? this.mosaicRowDetails(row, column) : "";
         if (entry.detailsText !== text) {
           entry.detailsText = text;
           if (text) entry.details.innerHTML = text;
@@ -416,11 +431,26 @@ export function createMosaicHome(base) {
       }
     },
 
+    /** Under the card in focus: the details line and, for a highlighted row, what it's about. */
+    mosaicRowDetails(row, column) {
+      const item = row.items[column];
+      const line = this.mosaicDetails(item);
+      if (row.kind !== "highlight" || !item?.description) return line;
+      const about = internals.escapeHtml(item.description);
+      return `<div class="mosaic-row-line">${line}</div><p class="mosaic-row-about">${about}</p>`;
+    },
+
+    /** Logos, genres and running times for the cards on screen, which TMDB's lists come without. */
+    async completeHighlights(row, from, to) {
+      if (await BuiltInRows.complete(row.items.slice(from, to))) this.requestRender();
+    },
+
     mosaicCardSignature(row, item) {
       const id = String(item.contentId || item.id);
       return [
         id,
         this.mosaicCardMark(row, item),
+        row.ranked && row.items.indexOf(item),
         item.poster,
         item.background,
         item.logo,
@@ -467,6 +497,7 @@ export function createMosaicHome(base) {
       });
       if (row.kind === "cw") this.fillContinueWatchingCard(node, item);
       else if (row.kind === "collection") this.fillCollectionCard(node, item);
+      else if (row.kind === "highlight") this.fillHighlightCard(node, row, item);
       else this.fillPosterCard(node, row, item);
       const mark = this.mosaicCardMark(row, item);
       if (mark) node.classList.add(...mark.split(" "));
@@ -531,6 +562,29 @@ export function createMosaicHome(base) {
       if (this.mosaic.saved?.has(String(item.id))) element("mosaic-saved", node);
     },
 
+    /** A wide picture with the title's logo and, in a Top 20, its number behind it. */
+    fillHighlightCard(node, row, item) {
+      Object.assign(node.dataset, {
+        action: "openDetail",
+        posterSrc: item.poster,
+        backdropSrc: item.background,
+        logoSrc: item.logo,
+        catalogType: item.type
+      });
+      if (row.ranked) {
+        node.classList.add("is-ranked");
+        const rank = String(row.items.indexOf(item) + 1);
+        const number = element("mosaic-rank", node);
+        number.classList.toggle("is-long", rank.length > 1);
+        number.dataset.rank = rank;
+        element("", number).textContent = rank;
+      }
+      const card = element("mosaic-highlight", node);
+      picture("mosaic-card-art", sized(item.background, "w1280"), card);
+      if (item.logo) picture("mosaic-highlight-logo", item.logo, card);
+      else element("mosaic-highlight-title", card).textContent = item.name;
+    },
+
     /** The parts of the details line, safe to put on the page. */
     mosaicDetails(item) {
       if (!item) return "";
@@ -548,7 +602,8 @@ export function createMosaicHome(base) {
         state.heroItem = state.rows[0].items[this.mosaicColumn(state.rows[0])];
       } else {
         const featured = state.rows.find(
-          (item) => item.kind === "poster" && !item.live && item.items.length
+          (item) =>
+            (item.kind === "poster" || item.kind === "highlight") && !item.live && item.items.length
         );
         const own = row && row === state.rows[0] && row === featured ? this.mosaicColumn(row) : 0;
         state.heroItem = featured?.items[own] || null;
@@ -594,6 +649,13 @@ export function createMosaicHome(base) {
       if (details) element("mosaic-hero-details", state.heroText).innerHTML = details;
       const text = item.episodeDescription || item.description;
       if (text) element("mosaic-hero-synopsis", state.heroText).textContent = text;
+    },
+
+    async loadBuiltInRows() {
+      const profile = ProfileManager.getActiveProfileId();
+      if (this.mosaic.builtInsFor !== profile) BuiltInRows.forgetPersonal();
+      this.mosaic.builtInsFor = profile;
+      if (await BuiltInRows.refresh()) this.requestRender();
     },
 
     async loadMosaicWatchlist() {
@@ -963,7 +1025,7 @@ export function createMosaicHome(base) {
       if (this.mosaic?.simple) {
         void ProfileManager.getProfiles().then((profiles) => {
           if (profiles.length > 1 && Router.getCurrent() === "home") {
-            Router.navigate("profileSelection");
+            Router.navigate("profileSelection", { watching: true });
           }
         });
         return true;

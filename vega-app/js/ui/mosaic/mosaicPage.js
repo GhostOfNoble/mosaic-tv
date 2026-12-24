@@ -1,5 +1,5 @@
-// What Mosaic's own pages share: the menu beside them, OK on letting go of the button, timers that end with the page,
-// a small menu on top, and the wash of colour behind everything. A page adds `draw`, `move`, `okPressed`, `enter`
+// What Mosaic's own pages share: the menu beside them, OK on letting go of the button, timers that end with the page
+// and a small menu on top. A page adds `draw`, `move`, `okPressed`, `enter`
 // (focus comes back from the menu) and, when Back has steps of its own, `stepBack`.
 import { SimpleMode } from "../../data/local/simpleModeStore.js";
 import { Router } from "../navigation/router.js";
@@ -13,9 +13,8 @@ import {
 } from "../components/sidebarNavigation.js";
 import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
 import { ScreenUtils } from "../navigation/screen.js";
-import { element, image, small } from "./mosaicPosters.js";
+import { element } from "./mosaicPosters.js";
 
-const WASH_MS = 120;
 const DIRECTIONS = { 37: "left", 38: "up", 39: "right", 40: "down" };
 
 export const mosaicPage = ({ route, action }) => ({
@@ -27,12 +26,10 @@ export const mosaicPage = ({ route, action }) => ({
     this.mountToken = (this.mountToken || 0) + 1;
     this.timers = {};
     this.menu = null;
-    this.art = null;
     this.ok = false;
     this.container.innerHTML = "";
     this.shell = element(`home-shell mosaic-page ${className}`, this.container);
     this.shell.tabIndex = -1;
-    this.wash = element("mosaic-search-wash", this.shell);
     this.page = element("mosaic-page-content", this.shell);
     this.drawMenu();
     focusWithoutScroll(this.shell);
@@ -154,18 +151,5 @@ export const mosaicPage = ({ route, action }) => ({
   closeMenu() {
     this.menu?.close();
     this.menu = null;
-  },
-
-  // ---- Colour ----
-
-  /** The page takes on the colours of a title. */
-  colourPage(item) {
-    const art = small(item?.background || item?.poster);
-    if (art === this.art) return;
-    this.art = art;
-    this.after("wash", WASH_MS, () => {
-      this.wash.innerHTML = "";
-      if (art) image(art, this.wash);
-    });
   }
 });

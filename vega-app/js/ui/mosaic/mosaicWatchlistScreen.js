@@ -106,7 +106,6 @@ export const MosaicWatchlistScreen = {
       if (!this.cards.has(index)) this.cards.set(index, this.createCard(index));
       this.cards.get(index).classList.toggle("is-focused", inTitles && index === at);
     }
-    this.colourPage(this.shown[inTitles ? at : 0]);
   },
 
   createCard(at) {

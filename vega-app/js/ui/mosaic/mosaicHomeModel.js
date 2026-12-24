@@ -19,6 +19,10 @@ export const HOME = Object.freeze({
   underRow: 12,
   cw: [634, 356],
   poster: [264, 396],
+  highlight: [792, 468],
+  // Behind each card of a Top 20 there's room for its number.
+  rankPad: 290,
+  highlightMeta: 168,
   openWidth: 704,
   square: [316, 316],
   landscape: [634, 356]
@@ -32,13 +36,14 @@ export function cardSize(kind, shape = "") {
   if (kind === "collection") {
     return COLLECTION_SIZES[String(shape || "").toLowerCase()] || HOME.poster;
   }
+  if (kind === "highlight") return HOME.highlight;
   return HOME.poster;
 }
 
 /** Everything a row needs to be placed: how tall it is with and without the space under it. */
 export function rowMetrics(row) {
-  const visible =
-    HOME.rowHead + HOME.cardTop + row.cardHeight + (row.kind === "poster" ? HOME.meta : 0);
+  const under = { poster: HOME.meta, highlight: HOME.highlightMeta }[row.kind] || 0;
+  const visible = HOME.rowHead + HOME.cardTop + row.cardHeight + under;
   return { visible, height: visible + HOME.rowSpace };
 }
 

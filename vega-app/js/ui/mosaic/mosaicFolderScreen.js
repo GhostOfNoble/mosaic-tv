@@ -15,10 +15,9 @@ import { drawHints } from "./mosaicCustomise.js";
 import { createFolderData } from "./mosaicFolderData.js";
 import { createFolderRows } from "./mosaicFolderRows.js";
 import { createFolderTabs } from "./mosaicFolderTabs.js";
-import { element, icon, image, small } from "./mosaicPosters.js";
+import { element, icon, image } from "./mosaicPosters.js";
 
 const HOLD_MS = 500;
-const WASH_MS = 120;
 const DIRECTIONS = { 37: "left", 38: "up", 39: "right", 40: "down" };
 const EMOJI = /[\u2600-\u27bf]|[\ud83c-\ud83e][\udc00-\udfff]|\ufe0f|\u200d/g;
 
@@ -39,7 +38,6 @@ export const MosaicFolderScreen = {
     this.timers = {};
     this.menu = null;
     this.ok = null;
-    this.art = null;
     const key = this.getRouteStateKey(params);
     const returning = isBackNavigation && this.kept?.key === key;
     this.collection = CollectionsStore.get().find(({ id }) => String(id) === params.collectionId);
@@ -47,7 +45,6 @@ export const MosaicFolderScreen = {
     this.container.innerHTML = "";
     this.shell = element("home-shell mosaic-page mosaic-folder", this.container);
     this.shell.tabIndex = -1;
-    this.wash = element("mosaic-search-wash", this.shell);
     focusWithoutScroll(this.shell);
     if (!this.folder) {
       this.view = null;
@@ -116,17 +113,6 @@ export const MosaicFolderScreen = {
     if (of) element("mosaic-section-label", words, of);
     element("mosaic-folder-name", words, plain(title)).dir = "auto";
     return head;
-  },
-
-  /** The page takes on the colours of a title. */
-  colourPage(item) {
-    const art = small(item?.background || item?.poster);
-    if (art === this.art) return;
-    this.art = art;
-    this.after("wash", WASH_MS, () => {
-      this.wash.innerHTML = "";
-      if (art) image(art, this.wash);
-    });
   },
 
   // ---- Opening things ----

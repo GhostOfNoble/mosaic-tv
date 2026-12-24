@@ -148,7 +148,6 @@ export function createFolderRows(page, state) {
     });
     hero.classList.toggle("is-focused", !inRows);
     drawSlide();
-    page.colourPage(inRows && row ? row.items[cards.mosaicColumn(row)] : slides[slideAt()]);
     const { tab } = row || {};
     if (inRows && tab?.hasMore && cards.mosaicColumn(row) >= row.items.length - LOAD_MORE_WITHIN) {
       data.loadMore(tab);

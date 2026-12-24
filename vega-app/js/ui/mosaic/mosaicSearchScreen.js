@@ -23,7 +23,7 @@ import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
 import { Router } from "../navigation/routerState.js";
 import { ScreenUtils } from "../navigation/screen.js";
 import { buildSearchTargets } from "../screens/search/searchCatalogTargets.js";
-import { createPoster, drawTitlePanel, element, icon, image, small } from "./mosaicPosters.js";
+import { createPoster, drawTitlePanel, element, icon } from "./mosaicPosters.js";
 import {
   COLUMNS,
   KEYBOARDS,
@@ -177,7 +177,6 @@ export const MosaicSearchScreen = {
     const shell = element("home-shell mosaic-search", this.container);
     shell.tabIndex = -1;
     this.shell = shell;
-    this.wash = element("mosaic-search-wash", shell);
     const head = element("mosaic-page-title mosaic-search-title", shell);
     element("mosaic-star", head);
     element("mosaic-search-name", head, "Search");
@@ -428,19 +427,7 @@ export const MosaicSearchScreen = {
       const focused = this.state.zone === "posters" && at === grid.at;
       this.cards.get(at).classList.toggle("is-focused", focused);
     }
-    this.colourPage(this.state.zone === "posters" ? items[grid.at] : items[0]);
     if (grid.next && last >= items.length - 2 * COLUMNS) this.loadMore();
-  },
-
-  /** The page takes on the colours of what's showing. */
-  colourPage(item) {
-    const art = small(item?.background || item?.poster);
-    if (art === this.art) return;
-    this.art = art;
-    this.after("wash", DETAILS_MS, () => {
-      this.wash.innerHTML = "";
-      if (art) image(art, this.wash);
-    });
   },
 
   showDetails() {

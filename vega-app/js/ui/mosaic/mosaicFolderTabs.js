@@ -194,7 +194,6 @@ export function createFolderTabs(page, state) {
       if (!cards.has(index)) cards.set(index, createCard(index));
       cards.get(index).classList.toggle("is-focused", !inBar && !waiting && index === focused);
     }
-    page.colourPage(items[inBar ? 0 : focused]);
     showAbout(items[inBar ? 0 : focused]);
     const tab = current();
     if (tab?.hasMore && focused >= items.length - layout.columns * 2) data.loadMore(tab);

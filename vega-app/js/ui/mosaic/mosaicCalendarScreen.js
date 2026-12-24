@@ -299,7 +299,6 @@ export const MosaicCalendarScreen = {
 
   tellShow(entry) {
     this.tell(`show ${entry?.id}`, () => {
-      this.colourPage(entry);
       if (!entry) return;
       const { date, episode } = entry;
       const card = element("mosaic-feature-card", this.feature);
@@ -331,7 +330,6 @@ export const MosaicCalendarScreen = {
     this.tell(`day ${localDateKey(day)}`, () => {
       const shows = this.daysShows(day);
       const pictured = shows.find(({ background, poster }) => background || poster);
-      this.colourPage(pictured);
       const card = element("mosaic-feature-card", this.feature);
       if (pictured) {
         image(pictured.background || pictured.poster, card);

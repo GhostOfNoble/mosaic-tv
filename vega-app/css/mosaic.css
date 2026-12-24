@@ -357,20 +357,24 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
 
 .mosaic-hero-details > span + span::before,
 .mosaic-row-details > span + span::before,
+.mosaic-row-line > span + span::before,
 .mosaic-hero-details > span + b,
-.mosaic-row-details > span + b {
+.mosaic-row-details > span + b,
+.mosaic-row-line > span + b {
   margin-left: 14px;
 }
 
 .mosaic-hero-details > span + span::before,
-.mosaic-row-details > span + span::before {
+.mosaic-row-details > span + span::before,
+.mosaic-row-line > span + span::before {
   content: "•";
   margin-right: 14px;
   color: #777;
 }
 
 .mosaic-hero-details > b + span::before,
-.mosaic-row-details > b + span::before {
+.mosaic-row-details > b + span::before,
+.mosaic-row-line > b + span::before {
   display: none;
 }
 
@@ -1386,25 +1390,6 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
 }
 
 /* A few pixels of the title's art, blurred and stretched over the page: only its colours are left. */
-.mosaic-search-wash {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 96px;
-  height: 54px;
-  opacity: 0.34;
-  transform: scale(20);
-  transform-origin: 0 0;
-  will-change: transform;
-}
-
-.mosaic-search-wash img {
-  width: 96px;
-  height: 54px;
-  object-fit: cover;
-  filter: blur(8px);
-}
-
 .mosaic-search-title {
   gap: 0;
 }
@@ -4739,4 +4724,169 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
 
 .mosaic-match-hint.is-set {
   color: #ffc233;
+}
+
+/* ---- Who's watching ---- */
+
+/* A profile without a photo: its colour as a deep tile, the first letter in Marcellus and a gold rim. */
+.mosaic-letter {
+  background-image: radial-gradient(
+    closest-side,
+    rgba(0, 0, 0, 0.12),
+    rgba(0, 0, 0, 0.6)
+  ) !important;
+  color: #f4efe4 !important;
+  font-family: Marcellus, serif !important;
+  font-weight: 400 !important;
+}
+
+.profile-avatar.mosaic-letter {
+  box-shadow: inset 0 0 0 3px rgba(232, 181, 78, 0.7);
+  font-size: 84px;
+}
+
+.profile-card.focused .profile-avatar.mosaic-letter {
+  font-size: 90px;
+}
+
+.profile-grid-compact .profile-avatar.mosaic-letter {
+  font-size: 64px;
+}
+
+.profile-grid-compact .profile-card.focused .profile-avatar.mosaic-letter {
+  font-size: 69px;
+}
+
+.profile-editor-preview-avatar.mosaic-letter {
+  box-shadow: inset 0 0 0 3px rgba(232, 181, 78, 0.7);
+  font-size: 92px;
+}
+
+.profile-badge.is-watching {
+  color: var(--mosaic-gold);
+}
+
+/* ---- Home's own rows ---- */
+
+.mosaic-card.is-highlight {
+  background: none;
+}
+
+.mosaic-highlight {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 792px;
+  height: 468px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--mosaic-card);
+}
+
+.mosaic-highlight::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.62));
+}
+
+.mosaic-highlight-logo,
+.mosaic-highlight-title {
+  position: absolute;
+  left: 32px;
+  bottom: 32px;
+  z-index: 2;
+}
+
+.mosaic-highlight-logo {
+  max-width: 396px;
+  max-height: 159px;
+}
+
+.mosaic-highlight-title {
+  max-width: 700px;
+  color: #fff;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 52px;
+}
+
+.mosaic-card.is-highlight .mosaic-hidden-mark,
+.mosaic-card.is-highlight.focused::after,
+.mosaic-card.is-highlight.is-moving::after {
+  left: auto;
+  right: 0;
+  width: 792px;
+}
+
+/* The number stands on the card's bottom edge, partly behind it. */
+.mosaic-rank {
+  position: absolute;
+  right: 754px;
+  bottom: -36px;
+  height: 468px;
+  color: #171717;
+  font-size: 552px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 468px;
+  white-space: nowrap;
+}
+
+.mosaic-rank::before {
+  content: attr(data-rank);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  -webkit-text-stroke: 12px rgba(215, 215, 215, 0.3);
+}
+
+.mosaic-rank > div {
+  background:
+    linear-gradient(rgba(92, 92, 92, 0.75), rgba(44, 44, 44, 0.45) 55%, rgba(14, 14, 14, 0)),
+    #171717;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.mosaic-card.focused .mosaic-rank::before {
+  -webkit-text-stroke-color: rgba(240, 240, 240, 0.6);
+}
+
+.mosaic-rank.is-long {
+  letter-spacing: -0.09em;
+  transform: scaleX(0.72);
+  transform-origin: 100% 100%;
+}
+
+.is-highlight-row .mosaic-row-details {
+  display: block;
+}
+
+.mosaic-row-line {
+  display: flex;
+  align-items: center;
+}
+
+.mosaic-row-about {
+  display: -webkit-box;
+  width: 792px;
+  margin: 12px 0 0;
+  overflow: hidden;
+  color: #b8b8b8;
+  font-size: 27px;
+  font-weight: 400;
+  line-height: 36px;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.is-ranked-row .mosaic-row-details {
+  left: 502px;
 }
