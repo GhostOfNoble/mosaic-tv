@@ -580,7 +580,7 @@ export function createMosaicHome(base) {
         element("", number).textContent = rank;
       }
       const card = element("mosaic-highlight", node);
-      picture("mosaic-card-art", sized(item.background, "w1280"), card);
+      picture("mosaic-card-art", sized(item.background, "w780"), card);
       if (item.logo) picture("mosaic-highlight-logo", item.logo, card);
       else element("mosaic-highlight-title", card).textContent = item.name;
     },

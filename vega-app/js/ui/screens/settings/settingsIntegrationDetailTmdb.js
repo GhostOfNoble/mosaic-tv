@@ -1,11 +1,39 @@
+import { TMDB_API_KEY } from "../../../config.js";
+import { TmdbKey } from "../../../data/local/tmdbKeyStore.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function renderTmdbIntegrationDetail(model) {
-  const { TmdbSettingsStore, TMDB_LANGUAGE_OPTIONS, t, labelForTmdbLanguage, normalizeTmdbLanguageCode } = internals;
+  const { maskValue, TmdbSettingsStore, TMDB_LANGUAGE_OPTIONS, t, labelForTmdbLanguage, normalizeTmdbLanguageCode } = internals;
 
   const toggleTmdbSetting = (field) => {
     TmdbSettingsStore.set({ [field]: !TmdbSettingsStore.get()[field] });
   };
+  this.actionMap.set("integration:tmdb:key", () => {
+    // The key is read when the app starts.
+    const save = (key) => {
+      if (key === TmdbKey.get()) return true;
+      TmdbKey.set(key);
+      setTimeout(() => globalThis.location.reload(), 300);
+      return true;
+    };
+    this.openTextDialog({
+      title: "TMDB API key",
+      value: TmdbKey.get(),
+      placeholder: "Type or paste the key",
+      returnFocusKey: "integration:tmdb:key",
+      clearLabel: t("common.clear", {}, t("action_clear", {}, "Clear")),
+      onClear: () => save(""),
+      onSubmit: async (value) => {
+        const key = String(value || "").trim();
+        if (!key || !(await TmdbKey.isRefused(key))) return save(key);
+        if (this.textDialog) {
+          this.textDialog.statusMessage = "That key was turned down. Check it and try again.";
+          this.textDialog.statusKind = "error";
+        }
+        return false;
+      }
+    });
+  });
   this.actionMap.set("integration:tmdb:enabled", () => {
     TmdbSettingsStore.set({ enabled: !TmdbSettingsStore.get().enabled });
   });
@@ -63,6 +91,12 @@ export function renderTmdbIntegrationDetail(model) {
         ${this.renderSectionHeader({ labelKey: "settings.integration.tmdb.label", subtitleKey: "settings.integration.tmdb.subtitle" })}
         <div class="settings-group-card settings-group-card-fill">
           <div class="settings-stack">
+            ${this.renderActionRow({
+              focusKey: "integration:tmdb:key",
+              title: "TMDB API key",
+              subtitle: "Needed for rows, Genres and Calendar. Stored on this TV.",
+              value: maskValue(TmdbKey.get(), TMDB_API_KEY ? "Built in" : "Not set")
+            })}
             ${this.renderToggleRow({
               focusKey: "integration:tmdb:enabled",
               title: t("settings.integration.tmdb.enable.title"),

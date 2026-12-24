@@ -325,7 +325,7 @@ test("control row shows available audio/subtitles and reports the actual play/pa
   };
   assert.deepEqual(
     s.getControlDefinitions().map((c) => c.action),
-    ["playPause", "source", "more"]
+    ["playPause", "more"]
   );
   assert.equal(s.getControlDefinitions()[0].title, "Pause");
   const moreControl = s.getControlDefinitions().find((c) => c.action === "more");
@@ -340,7 +340,7 @@ test("control row shows available audio/subtitles and reports the actual play/pa
   s.hasAudioTracksAvailable = () => true;
   assert.deepEqual(
     s.getControlDefinitions().map((c) => c.action),
-    ["playPause", "subtitleDialog", "audioTrack", "source", "more"]
+    ["playPause", "subtitleDialog", "audioTrack", "more"]
   );
   s.getPlaybackControlPaused = () => true;
   assert.equal(s.getControlDefinitions()[0].title, "Play");
@@ -441,10 +441,8 @@ test("More opens the first supported extra action and closes onto Play/Pause", (
       renderControlButtons() {}
     };
     s.performControlAction("more");
-    assert.equal(
-      s.getControlDefinitions()[s.controlFocusIndex].action,
-      speeds.length > 1 ? "speed" : "aspect"
-    );
+    // Mosaic keeps Sources behind More, ahead of the rest.
+    assert.equal(s.getControlDefinitions()[s.controlFocusIndex].action, "source");
     const expandedControls = s.getControlDefinitions();
     const streamInfo = expandedControls.find((c) => c.action === "streamInfo");
     assert.equal(streamInfo.label, undefined, "Stream info must not render as a tiny text glyph");
@@ -459,7 +457,7 @@ test("More opens the first supported extra action and closes onto Play/Pause", (
   }
 });
 
-test("a platform with a single aspect mode (webOS) hides Aspect Ratio and More focuses Stream info", () => {
+test("a platform with a single aspect mode (webOS) hides Aspect Ratio", () => {
   const s = {
     ...createPlayerScreenMethods28(),
     ...createPlayerScreenMethods68(),
@@ -476,7 +474,7 @@ test("a platform with a single aspect mode (webOS) hides Aspect Ratio and More f
   s.performControlAction("more");
   let actions = s.getControlDefinitions().map((c) => c.action);
   assert.ok(!actions.includes("aspect"));
-  assert.equal(actions[s.controlFocusIndex], "streamInfo");
+  assert.equal(actions[s.controlFocusIndex], "source");
   s.aspectModes = [{ id: "ORIGINAL" }, { id: "STRETCH" }];
   actions = s.getControlDefinitions().map((c) => c.action);
   assert.ok(actions.includes("aspect"));

@@ -35,3 +35,9 @@ That needs three small changes in `scripts/prepare-vega-engine.sh` and `scripts/
 count, the `sed` call, and Go, which must already be on `PATH` in the version the script pins. Keep them when
 taking an upstream update. The video player needs
 Java 21 or newer, printing its version on the first line (unset `JAVA_TOOL_OPTIONS`).
+
+## The TMDB key
+
+Home's own rows, the day's themed rows, Genres and the Calendar ask TMDB. The key comes from Settings, Integrations, TMDB
+on the TV (kept on that TV, `js/data/local/tmdbKeyStore.js`), or else from the `TMDB_API_KEY` Actions secret at build time.
+Without either, those rows don't show and everything else works.
