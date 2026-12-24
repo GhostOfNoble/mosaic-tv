@@ -23,6 +23,8 @@ import {
   setLegacySidebarExpanded
 } from "../components/sidebarNavigation.js";
 import { createLivePlayer } from "./mosaicLivePlayer.js";
+import { drawHints, openCustomiseMenu } from "./mosaicCustomise.js";
+import { LiveCustomise } from "./mosaicLiveCustomise.js";
 import {
   HALF_HOUR,
   clockText,
@@ -156,13 +158,18 @@ export const MosaicLiveScreen = {
     this.mountToken = (this.mountToken || 0) + 1;
     const token = this.mountToken;
     this.zone = "loading";
-    this.groups = [
+    this.customising = false;
+    this.moving = null;
+    this.allGroups = [
       { key: FAVOURITES, name: "Favourites", kind: FAVOURITES },
       { key: RECENT, name: "Recent", kind: RECENT }
     ];
+    this.groups = LiveCustomise.groups(this.allGroups, false);
     this.groupsLoaded = false;
     this.group = 0;
     this.groupScroll = 0;
+    this.parts = [];
+    this.hiddenChannels = new Set();
     this.channels = [];
     this.headings = [];
     this.layout = guideLayout(0);
@@ -193,7 +200,13 @@ export const MosaicLiveScreen = {
     try {
       const groups = await loadGroups();
       if (token !== this.mountToken) return;
-      this.groups = [...this.groups.slice(0, 2), ...groups];
+      this.allGroups = [...this.allGroups, ...groups];
+      const picked = this.groups[this.group]?.key;
+      this.groups = LiveCustomise.groups(this.allGroups, this.customising);
+      this.group = Math.max(
+        0,
+        this.groups.findIndex(({ key }) => key === picked)
+      );
     } catch (error) {
       console.warn("Live TV could not load its categories", error);
       if (token !== this.mountToken) return;
@@ -203,7 +216,8 @@ export const MosaicLiveScreen = {
     this.drawGroups();
     // A group picked while the categories were still loading stays picked.
     if (this.zone === "loading" || this.enterWhenLoaded || play) {
-      this.selectGroup(at >= 0 ? at : Math.min(2, this.groups.length - 1), { now: true });
+      const first = this.groups.findIndex(({ kind }) => kind === "catalog");
+      this.selectGroup(at >= 0 ? at : Math.max(0, first), { now: true });
     }
   },
 
@@ -280,10 +294,14 @@ export const MosaicLiveScreen = {
 
   drawGroups() {
     this.groupTrack.innerHTML = "";
-    this.groupNodes = this.groups.map(({ name }) => {
+    this.groupNodes = this.groups.map(({ name, key }) => {
       const node = element("mosaic-live-group", this.groupTrack);
       element("mosaic-star", node);
       element("mosaic-live-group-name", node, name);
+      if (this.customising && LiveCustomise.isGroupHidden(key)) {
+        icon("visibility_off", element("mosaic-hidden-mark", node));
+      }
+      node.classList.toggle("is-moving", this.moving?.group === key);
       return node;
     });
     this.updateGroups();
@@ -349,7 +367,7 @@ export const MosaicLiveScreen = {
   messageText() {
     if (this.channels.length) return "";
     if (!this.groupsLoaded || this.loading) return "Loading channels…";
-    if (this.groups.length <= 2) return "No live TV addon is installed.";
+    if (this.allGroups.length <= 2) return "No live TV addon is installed.";
     return EMPTY_TEXT[this.groups[this.group].kind];
   },
 
@@ -380,6 +398,10 @@ export const MosaicLiveScreen = {
     const channel = this.channels[index];
     const node = element("mosaic-live-row", this.track);
     node.style.top = `${this.layout.rows[index].top}px`;
+    if (this.hiddenChannels.has(channel.id)) {
+      icon("visibility_off", element("mosaic-hidden-mark", node));
+    }
+    node.classList.toggle("is-moving", this.moving?.channel === channel.id);
     const label = element("mosaic-live-channel", node);
     element("mosaic-live-number", label, String(index + 1));
     element("mosaic-live-name", label, liveDisplayName(channel.name));
@@ -531,7 +553,8 @@ export const MosaicLiveScreen = {
     if (this.cursor !== null && this.cursor <= now) this.cursor = null;
     // Redrawn once a minute, and never behind the full-screen picture.
     const minute = Math.floor(now / 60);
-    if (minute === this.minute || this.zone === "full" || this.zone === "hold") return;
+    if (minute === this.minute || this.moving || this.zone === "full" || this.zone === "hold")
+      return;
     this.minute = minute;
     this.drawGuide();
   },
@@ -571,7 +594,14 @@ export const MosaicLiveScreen = {
 
   showChannels(parts, { fresh = false } = {}) {
     const wanted = fresh ? this.player.state.channel?.id : this.focusedChannel()?.id;
-    const joined = joinSections(parts);
+    this.parts = parts;
+    const { parts: shown, hidden } = LiveCustomise.parts(
+      this.groups[this.group].key,
+      parts,
+      this.customising
+    );
+    this.hiddenChannels = hidden;
+    const joined = joinSections(shown);
     this.channels = joined.channels;
     this.headings = joined.headings;
     this.layout = guideLayout(this.channels.length, this.headings);
@@ -629,6 +659,8 @@ export const MosaicLiveScreen = {
 
   playNow(channel) {
     if (this.zone === "hold") this.closeHold();
+    if (this.zone === "groupMenu") this.closeGroupMenu();
+    if (this.moving) this.recustomise({ moving: null });
     this.enterWhenLoaded = false;
     LiveChannels.onStarted(channel);
     this.player.open(channel);
@@ -646,6 +678,55 @@ export const MosaicLiveScreen = {
     this.watch(channel);
     this.player.open(channel);
     this.drawNow();
+  },
+
+  // ---- Customise: hiding and moving categories and channels ----
+
+  /** Draws both lists again after a change, keeping the same category and channel picked. */
+  recustomise(change = {}) {
+    Object.assign(this, change);
+    const { key } = this.groups[this.group];
+    this.groups = LiveCustomise.groups(this.allGroups, this.customising);
+    const at = this.groups.findIndex((group) => group.key === key);
+    this.group = Math.max(0, at);
+    this.drawGroups();
+    drawHints(this.shell, this.customising, this.moving);
+    if (at < 0) this.selectGroup(0);
+    else this.showChannels(this.parts);
+  },
+
+  openGroupMenu() {
+    const group = this.groups[this.group];
+    const items = LiveCustomise.menu(group, this.customising, {
+      set: (hidden) => {
+        LiveCustomise.setGroupHidden(group.key, hidden);
+        this.recustomise({ customising: this.customising || hidden });
+      },
+      move: () => this.recustomise({ customising: true, moving: { group: group.key } }),
+      showHidden: () => this.recustomise({ customising: true })
+    });
+    this.zone = "groupMenu";
+    this.groupMenu = openCustomiseMenu(
+      this.shell,
+      this.groupNodes[this.group],
+      group.name,
+      items,
+      () => this.closeGroupMenu()
+    );
+  },
+
+  closeGroupMenu() {
+    this.groupMenu.close();
+    this.groupMenu = null;
+    this.setZone("groups");
+  },
+
+  moveItem(step) {
+    const { group, channel } = this.moving;
+    const moved = group
+      ? LiveCustomise.moveGroup(this.groups, group, step)
+      : LiveCustomise.moveChannel(this.groups[this.group].key, this.parts, channel, step);
+    if (moved) this.recustomise();
   },
 
   // ---- Full screen ----
@@ -759,6 +840,7 @@ export const MosaicLiveScreen = {
         if (this.groups[this.group].kind === FAVOURITES) this.selectGroup(this.group);
       }
     });
+    if (from === "channels") actions.push(...this.customiseActions(channel));
     this.hold = { actions, at: 0, from };
     this.zone = "hold";
     const back = element("mosaic-live-hold", this.shell);
@@ -771,15 +853,39 @@ export const MosaicLiveScreen = {
     const name = liveDisplayName(channel.name);
     element("mosaic-live-hold-title", box, programme?.title || name);
     if (programme) element("mosaic-live-hold-name", box, name);
-    const row = element("mosaic-live-hold-actions", box);
+    const rows = [element("mosaic-live-hold-actions", box)];
+    if (from === "channels") rows.push(element("mosaic-live-hold-actions", box));
     this.hold.nodes = actions.map((action) => {
-      const node = element("mosaic-live-button", row);
+      const node = element("mosaic-live-button", rows[action.row || 0]);
       icon(action.icon, node);
       element("", node, action.text);
       return node;
     });
     this.hold.back = back;
     this.markHold();
+  },
+
+  /** Hide and Move, on a line of their own. */
+  customiseActions(channel) {
+    const { key } = this.groups[this.group];
+    const hidden = this.hiddenChannels.has(channel.id);
+    return [
+      {
+        row: 1,
+        icon: hidden ? "visibility" : "visibility_off",
+        text: hidden ? "Show" : "Hide",
+        run: () => {
+          LiveCustomise.setChannelHidden(key, this.parts, channel.id, !hidden);
+          this.recustomise({ customising: true });
+        }
+      },
+      {
+        row: 1,
+        icon: "swap_vert",
+        text: "Move",
+        run: () => this.recustomise({ customising: true, moving: { channel: channel.id } })
+      }
+    ];
   },
 
   markHold() {
@@ -823,12 +929,13 @@ export const MosaicLiveScreen = {
   okDown(event) {
     if (event.repeat || this.ok) return;
     this.ok = { held: false };
-    if (this.zone !== "channels" && this.zone !== "full") return;
+    if (this.moving || !["groups", "channels", "full"].includes(this.zone)) return;
     const press = this.ok;
     this.holdTimer = setTimeout(() => {
       if (this.ok !== press || !this.shell) return;
       press.held = true;
-      this.openHold();
+      if (this.zone === "groups") this.openGroupMenu();
+      else this.openHold();
     }, HOLD_MS);
   },
 
@@ -844,7 +951,13 @@ export const MosaicLiveScreen = {
 
   pressOk() {
     const channel = this.focusedChannel();
-    if (this.zone === "menu") {
+    if (this.moving) {
+      this.recustomise({ moving: null });
+    } else if (this.zone === "groupMenu") {
+      const menu = this.groupMenu;
+      this.closeGroupMenu();
+      menu.press();
+    } else if (this.zone === "menu") {
       const node = this.shell.querySelector(".root-sidebar .focused");
       activateLegacySidebarAction(node?.dataset.action, "live");
     } else if (this.zone === "groups") {
@@ -877,6 +990,11 @@ export const MosaicLiveScreen = {
   move(direction, repeat) {
     const step = direction === "up" ? -1 : 1;
     const vertical = direction === "up" || direction === "down";
+    if (this.moving) {
+      if (vertical) this.moveItem(step);
+      return undefined;
+    }
+    if (this.zone === "groupMenu") return this.groupMenu.move(direction);
     if (this.zone === "menu") {
       if (direction === "right") return this.leaveMenu();
       if (!vertical) return undefined;
@@ -904,10 +1022,13 @@ export const MosaicLiveScreen = {
       return undefined;
     }
     if (this.zone === "hold") {
-      const last = this.hold.actions.length - 1;
-      if (!vertical) {
-        const at = this.hold.at + (direction === "left" ? -1 : 1);
-        this.hold.at = Math.max(0, Math.min(last, at));
+      const { actions, at } = this.hold;
+      const line = actions[at].row || 0;
+      const next = vertical
+        ? actions.findIndex(({ row = 0 }) => row === line + step)
+        : at + (direction === "left" ? -1 : 1);
+      if (actions[next] && (vertical || (actions[next].row || 0) === line)) {
+        this.hold.at = next;
         this.markHold();
       }
       return undefined;
@@ -948,8 +1069,11 @@ export const MosaicLiveScreen = {
   /** Back goes one step at a time: full screen, the time picked, the channels, the categories, the menu. */
   consumeBackRequest() {
     if (this.zone === "hold") this.closeHold();
+    else if (this.zone === "groupMenu") this.closeGroupMenu();
+    else if (this.moving) this.recustomise({ moving: null });
     else if (this.zone === "full" && this.returnHome) Router.navigate("home");
     else if (this.zone === "full") this.leaveFull();
+    else if (this.customising) this.recustomise({ customising: false });
     else if (this.zone === "channels" && this.cursor !== null) {
       this.cursor = null;
       this.drawGuide();

@@ -827,6 +827,7 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
 }
 
 .mosaic-live-group {
+  position: relative;
   display: flex;
   align-items: center;
   box-sizing: border-box;
@@ -4057,7 +4058,8 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
 /* ---- Customise: hiding and moving things on Home ---- */
 
 /* Over bright posters the menu needs to be solid to read. */
-.mosaic-home > .mosaic-hold {
+.mosaic-home > .mosaic-hold,
+.mosaic-live > .mosaic-hold {
   background: #262626;
 }
 
@@ -4075,6 +4077,35 @@ aside.home-sidebar.root-sidebar-legacy .home-profile-pill.focused .home-profile-
   background: rgba(10, 16, 34, 0.82);
   color: #f4efe4;
   font-size: 60px;
+}
+
+/* Clear of the clock. */
+.mosaic-live .mosaic-customise-hints {
+  right: 240px;
+}
+
+.mosaic-live .mosaic-hidden-mark {
+  border-radius: 34px;
+}
+
+.mosaic-live-row .mosaic-hidden-mark {
+  border-radius: 20px;
+}
+
+.mosaic-live .mosaic-hidden-mark .mosaic-live-icon {
+  color: #f4efe4;
+  font-size: 40px;
+}
+
+.mosaic-live-row.is-moving,
+.mosaic-live-group.is-moving {
+  z-index: 3;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 6px var(--mosaic-gold);
+}
+
+.mosaic-live-group.is-moving {
+  border-radius: 34px;
 }
 
 .mosaic-card.is-moving::after {
