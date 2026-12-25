@@ -162,7 +162,7 @@ android {
         // In-app updater (GitHub Releases)
         // Noble fork: update check reads this fork's GitHub Releases, not official Nuvio's.
         buildConfigField("String", "GITHUB_OWNER", "\"GhostOfNoble\"")
-        buildConfigField("String", "GITHUB_REPO", "\"nuvio-echo-noble\"")
+        buildConfigField("String", "GITHUB_REPO", "\"mosaic-tv\"")
         // The beta must never offer to replace itself with an upstream Nuvio release.
         buildConfigField("boolean", "IN_APP_UPDATES_ALLOWED", "true")
     }

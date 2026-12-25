@@ -155,7 +155,7 @@
     <string name="about_check_updates">Tikrinti atnaujinimus</string>
     <string name="about_check_updates_subtitle">Atsisiųsti naujausią versiją</string>
     <string name="about_privacy_policy">Privatumo politika</string>
-    <string name="about_privacy_policy_subtitle">Peržiūrėti mūsų privatumo politiką</string>
+    <string name="about_privacy_policy_subtitle">Nuvio · nuvio.tv/privacy-policy</string>
     <string name="about_supporters_contributors">Rėmėjai ir pagalbininkai</string>
     <string name="about_supporters_contributors_subtitle">Viešas pripažinimas ir projekto nuopelnai</string>
 
@@ -510,7 +510,7 @@
     <string name="trakt_stat_watched_hours">Žiūrėta valandų</string>
     <string name="trakt_disconnect">Atsijungti</string>
     <string name="trakt_disconnect_title">Atsijungti nuo „Trakt“?</string>
-    <string name="trakt_disconnect_subtitle">Tai atsies jūsų „Trakt“ paskyrą nuo „Nuvio“.</string>
+    <string name="trakt_disconnect_subtitle">Tai atsies jūsų „Trakt“ paskyrą nuo „Mosaic“.</string>
     <string name="trakt_login">Prisijungti</string>
     <string name="trakt_retry">Bandyti dar kartą</string>
     <string name="trakt_back">Atgal</string>

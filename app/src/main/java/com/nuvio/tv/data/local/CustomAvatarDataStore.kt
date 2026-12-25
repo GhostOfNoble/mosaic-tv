@@ -127,7 +127,7 @@ class CustomAvatarDataStore @Inject constructor(
     suspend fun exportPack(): String {
         val entries = decode(store().data.first()[AVATARS_KEY])
         return packJson.encodeToString(
-            AvatarPack(name = "Nuvio Echo avatars", avatars = entries.map { AvatarPackItem(it.displayName, it.imageUrl) })
+            AvatarPack(name = "Mosaic avatars", avatars = entries.map { AvatarPackItem(it.displayName, it.imageUrl) })
         )
     }
 

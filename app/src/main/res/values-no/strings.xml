@@ -179,7 +179,7 @@
     <string name="about_check_updates">Se etter oppdateringer</string>
     <string name="about_check_updates_subtitle">Last ned siste versjon</string>
     <string name="about_privacy_policy">Personvernerklæring</string>
-    <string name="about_privacy_policy_subtitle">Se vår personvernerklæring</string>
+    <string name="about_privacy_policy_subtitle">Nuvio · nuvio.tv/privacy-policy</string>
     <string name="about_supporters_contributors">Støttespillere &amp; bidragsytere</string>
     <string name="about_supporters_contributors_subtitle">Åpen anerkjennelse og prosjektkreditter</string>
 
@@ -563,7 +563,7 @@
     <string name="trakt_stat_watched_hours">Sette timer</string>
     <string name="trakt_disconnect">Koble fra</string>
     <string name="trakt_disconnect_title">Koble fra Trakt?</string>
-    <string name="trakt_disconnect_subtitle">Dette vil koble fra Trakt-kontoen din fra Nuvio.</string>
+    <string name="trakt_disconnect_subtitle">Dette vil koble fra Trakt-kontoen din fra Mosaic.</string>
     <string name="trakt_login">Logge inn</string>
     <string name="trakt_retry">Prøv igjen</string>
     <string name="trakt_back">Tilbake</string>

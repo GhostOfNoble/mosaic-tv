@@ -41,7 +41,7 @@ async function makePackage({
   const digest = "sha256:" + Buffer.from(hash).toString("hex");
   const name = `Mosaic-Vega-UI-${tag}-${shell}.zip`;
   const url =
-    "https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/" + tag + "/" + name;
+    "https://github.com/GhostOfNoble/mosaic-tv/releases/download/" + tag + "/" + name;
   const asset = {
     name,
     digest,
@@ -72,7 +72,7 @@ function vpkgAsset(tag) {
     size: 123,
     state: "uploaded",
     browser_download_url:
-      `https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/${tag}/` + name
+      `https://github.com/GhostOfNoble/mosaic-tv/releases/download/${tag}/` + name
   };
 }
 

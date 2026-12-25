@@ -1,9 +1,9 @@
 import { withRequestTimeout } from "../network/requestTimeout.js";
 
 export const LATEST_RELEASE_URL =
-  "https://api.github.com/repos/GhostOfNoble/nuvio-echo-noble/releases/latest";
+  "https://api.github.com/repos/GhostOfNoble/mosaic-tv/releases/latest";
 export const RELEASE_DOWNLOAD_BASE =
-  "https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/";
+  "https://github.com/GhostOfNoble/mosaic-tv/releases/download/";
 export const VEGA_PACKAGE_NAME = "Mosaic-Vega-armv7.vpkg";
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_RETRY_DELAY_MS = 2000;

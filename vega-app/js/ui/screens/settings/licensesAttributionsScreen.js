@@ -6,7 +6,7 @@ const SECTIONS = [
   {
     titleKey: "licenses_attributions_section_app",
     items: [
-      ["mosaic", "https://github.com/GhostOfNoble/nuvio-echo-noble"],
+      ["mosaic", "https://github.com/GhostOfNoble/mosaic-tv"],
       ["nuvio", "https://github.com/NuvioMedia/NuvioTVSmart"]
     ]
   },

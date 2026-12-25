@@ -100,7 +100,7 @@
     <string name="about_check_updates">Verifică actualizările</string>
     <string name="about_check_updates_subtitle">Descarcă cea mai recentă versiune</string>
     <string name="about_privacy_policy">Politica de confidențialitate</string>
-    <string name="about_privacy_policy_subtitle">Vizualizează politica noastră de confidențialitate</string>
+    <string name="about_privacy_policy_subtitle">Nuvio · nuvio.tv/privacy-policy</string>
 
     <!-- SettingsScreen categories -->
     <string name="settings_account">Cont</string>
@@ -391,7 +391,7 @@
     <string name="trakt_stat_watched_hours">Ore vizionate</string>
     <string name="trakt_disconnect">Deconectare</string>
     <string name="trakt_disconnect_title">Deconectare Trakt?</string>
-    <string name="trakt_disconnect_subtitle">Aceasta va deconecta contul tău Trakt de Nuvio.</string>
+    <string name="trakt_disconnect_subtitle">Aceasta va deconecta contul tău Trakt de Mosaic.</string>
     <string name="trakt_login">Autentificare</string>
     <string name="trakt_retry">Reîncercare</string>
     <string name="trakt_back">Înapoi</string>

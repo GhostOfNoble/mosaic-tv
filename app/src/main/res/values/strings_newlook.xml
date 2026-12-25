@@ -29,8 +29,8 @@
     <string name="catalog_order_highlighted">Highlighted</string>
     <string name="catalog_order_grand">Grand</string>
     <string name="catalog_order_grand_on">Grand row</string>
-    <string name="catalog_order_built_in">Nuvio · built-in row</string>
-    <string name="catalog_order_built_in_subtitle">Nuvio\'s own rows are listed with your catalogs, and with custom enrichment on, so are the highlight spots.</string>
+    <string name="catalog_order_built_in">Mosaic · built-in row</string>
+    <string name="catalog_order_built_in_subtitle">Mosaic\'s own rows are listed with your catalogs, and with custom enrichment on, so are the highlight spots.</string>
 
     <!-- Built-in highlighted rows -->
     <string name="home_row_trending_week">Trending This Week</string>
@@ -75,7 +75,7 @@
     <string name="notif_reminder_title">Now available</string>
     <string name="notif_reminder_text">%1$s · %2$s is out. You asked to be reminded.</string>
     <string name="notif_update_title">Update available</string>
-    <string name="notif_update_text">A new version of Nuvio is ready to install</string>
+    <string name="notif_update_text">A new version of Mosaic is ready to install</string>
     <string name="notif_quality_up">Upgrading to %1$s</string>
     <string name="notif_quality_down">Downgrading to %1$s</string>
     <string name="notif_source_failed_title">Source failed to play</string>

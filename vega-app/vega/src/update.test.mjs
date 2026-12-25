@@ -16,7 +16,7 @@ function releaseAsset(overrides = {}) {
   return {
     name,
     browser_download_url:
-      "https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/1.7.0/" + name,
+      "https://github.com/GhostOfNoble/mosaic-tv/releases/download/1.7.0/" + name,
     state: "uploaded",
     digest: "sha256:" + "b".repeat(64),
     size: 123,
@@ -35,7 +35,7 @@ function uiRelease({
   const name = `Mosaic-Vega-UI-${tag.replace(/^v/, "")}-${shell}.zip`;
   const asset = {
     name,
-    browser_download_url: `https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/${tag}/${name}`,
+    browser_download_url: `https://github.com/GhostOfNoble/mosaic-tv/releases/download/${tag}/${name}`,
     state: "uploaded",
     digest,
     size,
@@ -174,7 +174,7 @@ test("Vega UI archive requires an exact checksum and matching shell manifest", a
 
 test("a Mosaic release tag becomes the Vega version and keeps its own download address", async () => {
   const tag = "v1.1.1-noble.36";
-  const base = "https://github.com/GhostOfNoble/nuvio-echo-noble/releases/download/" + tag + "/";
+  const base = "https://github.com/GhostOfNoble/mosaic-tv/releases/download/" + tag + "/";
   const uiName = `Mosaic-Vega-UI-1.0.36-${SHELL}.zip`;
   const payload = {
     tag_name: tag,
