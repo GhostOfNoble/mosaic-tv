@@ -908,6 +908,17 @@ class NewLookPreviewTest {
         key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 1500)
         key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 1500)
         shot("86-live-channel-strip-with-guide")
+        // Noble fork (25 Dec TV test): hold OK > From the start, then Up should open the strip over the recording.
+        key(KeyEvent.KEYCODE_BACK, settleMs = 700)
+        key(KeyEvent.KEYCODE_BACK, settleMs = 1500)
+        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 600)
+        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 900)
+        holdOkKey()
+        shot("87a-live-hold-menu-from-start")
+        key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 2500)
+        shot("87b-live-from-start-full-screen")
+        key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 1500)
+        shot("87c-live-from-start-up-opens-strip")
     }
     @Test
     fun `iptv collection - match tiles, kick-off, stadium and live score`() {
