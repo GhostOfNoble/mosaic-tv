@@ -54,7 +54,7 @@ jobs:
       - name: Draw and check the screens
         env:
           PREVIEW_THEME: ${{ inputs.theme }}
-        run: ./gradlew :app:testFullDebugUnitTest --tests '*NewLookPreviewTest*' --stacktrace
+        run: ./gradlew :app:testFullDebugUnitTest --tests '*NewLookPreviewTest*' --tests '*ProfileSettingsPluginSyncTest*' --stacktrace
 
       - name: Publish the screenshots to the "screenshots" branch
         # A themed preview run publishes to its own branch (screenshots-<theme>), so it never replaces the shared one.
