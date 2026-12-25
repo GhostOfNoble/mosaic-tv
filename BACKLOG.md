@@ -8,6 +8,7 @@ Latest release: **noble.38** (25 Dec 2026, includes 169faf7). TV test 25 Dec 15:
 ## Waiting on Nabil
 1. **Say "ready to build"** and confirm the next build list (under "Next fix"): rewind/pause/back to live with the Audio picker; channel strip guide fix; profile sync fault; profile copy gap.
 2. Fire Stick speed: feedback from his brother.
+3. **Mosaic independent of Echo:** his answer on the new front page (README) and on leaving Echo's fork network; and whether he still has the signing key file, its password and alias.
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
 
@@ -61,6 +62,14 @@ Next build list. Not started: Nabil will say "ready to build" and confirm the wh
   - e. A collections download that finishes after a switch must not save into the new profile. S, nice-to-have. Seen in code, not reproduced.
   - A draft of a-c fixed all the replayed cases; it is not in the repo. Replay files: /mnt/project-files/profile-sync-fault/ (project files).
 - **Copying a profile leaves out home row order, hidden rows and renamed rows** (copyProfileSetup; stored separately in HomeCatalogSettingsSyncService). Confirmed in code. The app can only fix its own copy; the Copy settings button on Nuvio's website isn't ours. Separate from the item above. S-M, nice-to-have. Not approved.
+
+**Make Mosaic independent of Nuvio Echo** (Nabil 25 Dec 17:24: Mosaic should stand apart from Echo on GitHub; thread "Make Mosaic independent of Nuvio Echo"). Not approved; nothing changed yet.
+1. Mosaic README, repo description and topics, replacing Echo's. Draft ready, no build needed. S, must-have.
+2. Practice the detach on a throwaway fork, to see whether releases, Actions secrets and the build number survive (GitHub's docs don't say). S, must-have before item 3.
+3. Leave Echo's fork network. Permanent; Nabil presses the button. Needs a backup and his confirmation that he has the signing key and password. The 12 merged pull requests would be lost. S.
+4. Rename the repo (suggested: mosaic-tv), after item 3. Old links redirect; never reuse the old name. S, nice-to-have.
+5. Next app build: remove leftover Echo/Nuvio wording (update message, Licenses page, help text, avatar pack); add Mosaic's source link and the Echo and Nuvio credit to the Licenses page (GPL credit stays); point the update check at the new name if renamed. S.
+6. Only if the build number restarts after a detach: an offset in release.yml so versions stay above 38. S, must-have before any build in that case.
 
 ## Later
 **Mum**
