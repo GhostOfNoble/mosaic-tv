@@ -6,7 +6,7 @@ Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The deta
 Latest release: **noble.38** (25 Dec 2026, includes 169faf7). TV test 25 Dec 15:34: From the start fixes passed; Fire Stick speed waits on his brother's feedback.
 
 ## Waiting on Nabil
-1. **Say yes (or not) to the two Live TV items under "Next fix"** (rewind/pause/back to live; sound track picker).
+1. **Say "ready to build"** and confirm the next build list (under "Next fix"): rewind/pause/back to live with the Audio picker.
 2. Fire Stick speed: feedback from his brother.
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
@@ -41,7 +41,8 @@ Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
 - **Remember the audio track per channel.** S. Not testable yet: no way to pick a track from Live full screen (see Next fix).
 
 ## Next fix (nothing starts until Nabil says yes)
-- **Rewind, pause and go back to live on channels that keep recordings** (Nabil 25 Dec 15:34). L, must-have for him. Not approved.
+Next build list. Not started: Nabil will say "ready to build" and confirm the whole batch first.
+- **Rewind, pause and go back to live on channels that keep recordings** (Nabil 25 Dec 15:34). L, must-have for him. **Design signed off 25 Dec 15:43 (v3 previews); on the next build list.**
   - A scrubber: taps on Left/Right only move the marker; it loads once, about 1 second after the last tap, or at once on OK. Hold Right jumps to LIVE (OK there goes back to live); hold Left jumps to the programme's start. OK pauses. Up still opens the strip, Down still does nothing, Back closes one step at a time.
   - Nabil's changes 25 Dec 15:39: no separate "Back to live" or "Watch from the start" options; Options move into the Up strip as a top row (Up from the categories) with "Audio" (not "Sound track") and Favourite; no subtitles; Hold OK on the full-screen picture does nothing.
   - Nabil 15:41: the strip button is "Favourite" (singular: favourites this channel); with the Audio list open, only the focused row is gold and the Audio pill is frosted.
