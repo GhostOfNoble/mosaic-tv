@@ -869,7 +869,9 @@ class NewLookPreviewTest {
             com.nuvio.tv.ui.screens.live.LiveScreen(
                 viewModel = viewModel,
                 onWatch = {},
-                onWatchRecording = { _, _, _ -> }
+                onWatchRecording = { _, _, _ -> },
+                previewAudio = listOf("English", "Arabic"),
+                previewHoldStreams = true
             )
         }
         settle(2500)
@@ -919,6 +921,41 @@ class NewLookPreviewTest {
         shot("87b-live-from-start-full-screen")
         key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 1500)
         shot("87c-live-from-start-up-opens-strip")
+        // Noble fork (25 Dec rewind, signed off 15:43). The strip's top row: Up to the categories, Up again to Audio.
+        key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 500)
+        key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 900)
+        shot("88a-live-strip-top-row-audio")
+        // OK on Audio: the channel's sound tracks, just above the button.
+        key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 900)
+        shot("88b-live-strip-audio-list")
+        // Back closes only the list; Down twice back to the channels, then along to the right: every tile keeps its
+        // height, and the guide loads for the tiles on screen.
+        composeKey(KeyEvent.KEYCODE_BACK, settleMs = 600)
+        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 400)
+        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 600)
+        repeat(9) { key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 250) }
+        settle(1500)
+        shot("88c-live-strip-scrolled-right")
+        // Back closes the strip. Sky Sports Main Event, 10 minutes behind live (as if picked on the timeline; the
+        // channels don't play in the preview). OK pauses (the timeline stays up while it's paused); OK plays on.
+        composeKey(KeyEvent.KEYCODE_BACK, settleMs = 1000)
+        rule.runOnUiThread {
+            val mainEvent = viewModel.uiState.value.channels.first { it.id == channelId("lc_sky", 1) }
+            val on = com.nuvio.tv.core.live.LiveGuide.nowAndNext(mainEvent.id).first!!
+            viewModel.watchFrom(mainEvent, on, System.currentTimeMillis() / 1000 - on.start - 600)
+        }
+        settle(1500)
+        key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 1200)
+        shot("88d-live-paused")
+        key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 1200)
+        // Left, tapped: the marker moves back (faster the more you tap) and nothing loads yet.
+        repeat(6) { key(KeyEvent.KEYCODE_DPAD_LEFT, settleMs = 80) }
+        settle(200)
+        shot("88e-live-timeline-marker")
+        // A second after the last tap it plays from there; then Right held: straight to LIVE.
+        settle(2500)
+        holdKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        shot("88f-live-timeline-live-selected")
     }
     @Test
     fun `iptv collection - match tiles, kick-off, stadium and live score`() {
@@ -2279,6 +2316,28 @@ class NewLookPreviewTest {
             rule.onRoot().performKeyInput { pressKey(Key(code)) }
         }
         settle(settleMs)
+    }
+
+    /** A key through Compose's own key input (Back here reaches the screen's key handling, not the back dispatcher). */
+    private fun composeKey(code: Int, settleMs: Long = 900) {
+        rule.onRoot().performKeyInput { pressKey(Key(code)) }
+        settle(settleMs)
+    }
+
+    /** A remote button held down (the TV repeats it), then let go. */
+    private fun holdKey(code: Int) {
+        rule.runOnUiThread {
+            val a = rule.activity
+            val t = android.os.SystemClock.uptimeMillis()
+            a.dispatchKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0))
+            a.dispatchKeyEvent(KeyEvent(t, t + 600, KeyEvent.ACTION_DOWN, code, 1, 0, 0, 0, KeyEvent.FLAG_LONG_PRESS))
+        }
+        settle(300)
+        rule.runOnUiThread {
+            val t = android.os.SystemClock.uptimeMillis()
+            rule.activity.dispatchKeyEvent(KeyEvent(t, t + 700, KeyEvent.ACTION_UP, code, 0))
+        }
+        settle(300)
     }
 
     /** Where the focused element is on screen, in px. */

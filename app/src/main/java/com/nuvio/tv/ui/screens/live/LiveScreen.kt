@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
@@ -128,7 +129,11 @@ fun LiveScreen(
     /** For the layout previews (tests): open with the start-from-the-beginning card showing for this channel. */
     previewRestartOffer: LiveChannel? = null,
     /** For the layout previews (tests): open full screen with the channel strip showing. */
-    previewStripOpen: Boolean = false
+    previewStripOpen: Boolean = false,
+    /** For the layout previews (tests): the sound tracks the strip's Audio list shows (there's no real stream). */
+    previewAudio: List<String>? = null,
+    /** For the layout previews (tests): links aren't opened (there's no network), so what plays stays "playing". */
+    previewHoldStreams: Boolean = false
 ) {
     val state by viewModel.uiState.collectAsState()
     // Noble fork: guides arrive one channel at a time; redraw the grid at most every 300 ms, not for each one (each
@@ -216,35 +221,11 @@ fun LiveScreen(
     }
 
     // Noble fork: full screen is the preview zoomed out to fill the screen (no second tune-in), and back on Back.
-    val live = rememberLivePlayer(state.preview, onError = viewModel::onPreviewError, onReopenRecording = viewModel::reopenRecording)
+    val live = rememberLivePlayer(
+        state.preview, onError = viewModel::onPreviewError, onReopenRecording = viewModel::reopenRecording,
+        holdStreams = previewHoldStreams
+    )
 
-    /**
-     * Noble fork (25 Dec): Left/Right in a programme started from the beginning. Where the player can skip through the
-     * recording, it does (10 s back, 30 s on); where it can't (the provider sends it as one stream with no length),
-     * the recording reopens from a whole minute earlier or later, as the provider's catch-up only starts on minutes.
-     */
-    fun skipRecording(deltaMs: Long) {
-        val p = viewModel.uiState.value.preview as? LivePreview.Playing ?: return
-        val programme = p.recording ?: return
-        val player = live.player
-        val duration = player.duration
-        if (player.isCurrentMediaItemSeekable && duration > 0) {
-            val target = (player.currentPosition + deltaMs).coerceIn(0L, (duration - 1_000L).coerceAtLeast(0L))
-            android.util.Log.i("NobleLive", "Recording skip ${deltaMs / 1000}s (seek)")
-            runCatching { player.seekTo(target) }
-            return
-        }
-        val atSec = p.recordingOffsetSec + player.currentPosition / 1000
-        // Not past what has been shown live so far.
-        val latest = (System.currentTimeMillis() / 1000 - programme.start - 60).coerceAtLeast(0L)
-        val target = if (deltaMs < 0) {
-            ((atSec + deltaMs / 1000).coerceAtLeast(0L) / 60) * 60
-        } else {
-            (((atSec + deltaMs / 1000) + 59) / 60) * 60
-        }.coerceAtMost(latest)
-        android.util.Log.i("NobleLive", "Recording skip ${deltaMs / 1000}s (reopen at ${target / 60} min)")
-        if (target != p.recordingOffsetSec || deltaMs < 0) viewModel.reopenRecording(target)
-    }
     var fullScreen by remember { mutableStateOf(previewStripOpen) }
     val zoom = remember { androidx.compose.animation.core.Animatable(if (previewStripOpen) 1f else 0f) }
     var previewBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -738,7 +719,12 @@ fun LiveScreen(
                     bannerKey++
                 },
                 stripInitiallyOpen = previewStripOpen,
-                onSkip = { skipRecording(it) },
+                onWatchFrom = { ch, programme, atSec -> viewModel.watchFrom(ch, programme, atSec) },
+                onBackToLive = { ch -> viewModel.previewChannel(ch) },
+                onToggleFavourite = { ch -> viewModel.toggleFavourite(ch) },
+                onStripVisible = { ids -> viewModel.loadGuideFor(ids) },
+                onNeedGuide = { ch -> viewModel.loadGuideForChannel(ch) },
+                previewAudio = previewAudio,
                 onMenu = {
                     // The full player (subtitles, audio tracks...), as before.
                     val p = viewModel.uiState.value.preview as? LivePreview.Playing
@@ -1054,7 +1040,7 @@ private fun dayText(epochSec: Long): String =
         .format(java.time.format.DateTimeFormatter.ofPattern("EEE"))
 
 @Composable
-private fun LiveClock(modifier: Modifier) {
+internal fun LiveClock(modifier: Modifier) {
     var now by remember { mutableStateOf(clockText(System.currentTimeMillis() / 1000)) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -1107,7 +1093,7 @@ private fun GroupItem(name: String, selected: Boolean, modifier: Modifier) {
 
 /** Noble fork (25 Dec): a channel's logo on a frosted tile; its name where the channel has no logo. */
 @Composable
-private fun LogoTile(channel: LiveChannel, modifier: Modifier, focused: Boolean = false, nameSize: androidx.compose.ui.unit.TextUnit = 10.sp) {
+internal fun LogoTile(channel: LiveChannel, modifier: Modifier, focused: Boolean = false, nameSize: androidx.compose.ui.unit.TextUnit = 10.sp) {
     val shape = RoundedCornerShape(7.dp)
     Box(
         modifier = modifier
@@ -1152,7 +1138,7 @@ private fun LogoTile(channel: LiveChannel, modifier: Modifier, focused: Boolean 
  * keep the poster too, so they get it as well.
  */
 /** A saved channel (last watched, favourites) can lack its picture: take it from the loaded list when it's there. */
-private fun withArt(channel: LiveChannel, loaded: List<LiveChannel>): LiveChannel =
+internal fun withArt(channel: LiveChannel, loaded: List<LiveChannel>): LiveChannel =
     if (liveLogoUrl(channel) != null) channel
     else loaded.firstOrNull { it.id == channel.id && liveLogoUrl(it) != null }
         ?: LiveChannels.find(channel.id)?.takeIf { liveLogoUrl(it) != null }
@@ -1569,12 +1555,12 @@ private fun minutesLeft(programme: Programme): String {
     return if (left >= 60) "${left / 60} h ${left % 60}" else "$left min"
 }
 
-private fun clockText(epochSec: Long): String =
+internal fun clockText(epochSec: Long): String =
     java.time.Instant.ofEpochSecond(epochSec).atZone(java.time.ZoneId.systemDefault())
         .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
 
 /** The channel's name without the addon's "LIVE ·" / "On now ·" lead-in. */
-private fun liveName(name: String): String = com.nuvio.tv.ui.screens.player.liveDisplayName(name)
+internal fun liveName(name: String): String = com.nuvio.tv.ui.screens.player.liveDisplayName(name)
 
 
 
@@ -1586,14 +1572,13 @@ private fun liveName(name: String): String = com.nuvio.tv.ui.screens.player.live
 /** Noble fork: live watchdog timing (a frozen channel reconnects after LIVE_STALL_MS). */
 private const val LIVE_WATCH_STEP_MS = 1_000L
 private const val LIVE_STALL_MS = 8_000L
-/** Noble fork: Left/Right in a programme started from the beginning. */
-private const val SkipBackMs = 10_000L
-private const val SkipOnMs = 30_000L
 
 internal class LivePlayer(val player: ExoPlayer, val dataSource: DefaultHttpDataSource.Factory) {
     var buffering by mutableStateOf(true)
     /** Noble fork (23 Dec, screensaver on Live TV): playing or about to, so the screen must stay on. */
     var awake by mutableStateOf(false)
+    /** Noble fork (25 Dec rewind): bumps when the sound tracks change, so the strip's Audio button redraws. */
+    var tracksVersion by mutableStateOf(0)
     /** The view the picture is going to now; set only when it changes (setting it again restarted the output). */
     private var target: android.view.TextureView? = null
 
@@ -1614,7 +1599,9 @@ internal class LivePlayer(val player: ExoPlayer, val dataSource: DefaultHttpData
 internal fun rememberLivePlayer(
     preview: LivePreview,
     onError: (wasPlaying: Boolean) -> Unit,
-    onReopenRecording: (atSec: Long) -> Unit = {}
+    onReopenRecording: (atSec: Long) -> Unit = {},
+    /** For the layout previews (tests) only: links aren't opened. */
+    holdStreams: Boolean = false
 ): LivePlayer {
     val context = LocalContext.current
     val latestOnError = androidx.compose.runtime.rememberUpdatedState(onError)
@@ -1654,6 +1641,7 @@ internal fun rememberLivePlayer(
 
             // Noble fork (25 Dec): the channel starts on the sound track last picked on it.
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                live.tracksVersion++
                 val channelId = (latestPreview.value as? LivePreview.Playing)?.channel?.id ?: return
                 if (audioApplied[0] == channelId) return
                 val (language, name) = com.nuvio.tv.core.live.LiveAudioMemory.get(context, channelId) ?: return
@@ -1723,10 +1711,12 @@ internal fun rememberLivePlayer(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val playing = preview as? LivePreview.Playing
-    LaunchedEffect(playing?.url, playing?.channel?.id) {
+    LaunchedEffect(playing?.url, playing?.channel?.id, playing?.openId) {
         if (playing == null) {
             player.stop()
             player.clearMediaItems()
+        } else if (holdStreams) {
+            live.buffering = false
         } else {
             playedThisLink[0] = false
             if (playing.recording == null) recordingRetries[0] = 0
@@ -1745,11 +1735,24 @@ internal fun rememberLivePlayer(
                 // pause is left alone, and so is the programme's end; stuck for LIVE_STALL_MS, it reopens where it
                 // was (three times in a row, then the usual error).
                 val programme = playing.recording
+                // Noble fork (25 Dec rewind): the recording starts on the minute; on to the second asked for.
+                var skipPending = playing.recordingSkipMs > 0
+                var skipWaitMs = 0L
                 var lastPos = -1L
                 var stuckMs = 0L
                 var goodMs = 0L
                 while (true) {
-                    kotlinx.coroutines.delay(LIVE_WATCH_STEP_MS)
+                    kotlinx.coroutines.delay(if (skipPending) 200L else LIVE_WATCH_STEP_MS)
+                    if (skipPending && player.playbackState == Player.STATE_READY) {
+                        skipPending = false
+                        if (player.isCurrentMediaItemSeekable) runCatching { player.seekTo(playing.recordingSkipMs) }
+                        continue
+                    }
+                    if (skipPending) {
+                        skipWaitMs += 200L
+                        if (skipWaitMs >= LIVE_STALL_MS) skipPending = false
+                        continue
+                    }
                     if (!player.playWhenReady) { stuckMs = 0L; continue }
                     val state = player.playbackState
                     val pos = player.currentPosition
@@ -1862,7 +1865,7 @@ private fun LiveVideo(live: LivePlayer, active: Boolean, modifier: Modifier) {
  *
  * Noble fork (25 Dec redesign): Up opens the channel strip along the bottom (Up and Down do nothing else). In the
  * strip, Left/Right move along the channels and OK switches; Up goes to the categories (Left/Right pick one) and Down
- * comes back to the channels; Back closes it. In a programme started from the beginning, Left/Right skip back and on.
+ * comes back to the channels; Back closes it. On channels the provider keeps, Left/Right move along the programme's timeline (see LiveRewind.kt).
  */
 @Composable
 private fun LiveFullScreen(
@@ -1883,28 +1886,51 @@ private fun LiveFullScreen(
     guideVersion: Int = 0,
     onPickGroup: (Int) -> Unit = {},
     onPickChannel: (LiveChannel) -> Unit = {},
-    /** In a programme started from the beginning: Left/Right skip (milliseconds, back when negative). */
-    onSkip: (Long) -> Unit = {},
+    /** Noble fork (25 Dec rewind): play [LiveChannel] from a second into a programme (the provider's recording). */
+    onWatchFrom: (LiveChannel, Programme, Long) -> Unit = { _, _, _ -> },
+    /** Back to live on the channel (from a recording, or after a long pause). */
+    onBackToLive: (LiveChannel) -> Unit = {},
+    /** Favourite on the strip's top row; true when it's now a favourite. */
+    onToggleFavourite: (LiveChannel) -> Boolean = { false },
+    /** The strip's channels on screen (by id), so their guide loads. */
+    onStripVisible: (List<String>) -> Unit = {},
+    /** The channel playing needs its guide (what's on now, for the timeline). */
+    onNeedGuide: (LiveChannel) -> Unit = {},
+    /** For the layout previews (tests): sound tracks to list, as there's no real stream. */
+    previewAudio: List<String>? = null,
     /** For the layout previews (tests): open with the strip showing. */
     stripInitiallyOpen: Boolean = false
 ) {
+    val context = LocalContext.current
     var stripOpen by remember { mutableStateOf(stripInitiallyOpen) }
     var stripOnCategories by remember { mutableStateOf(false) }
+    // Noble fork (25 Dec rewind): the strip's top row (Audio, Favourite), above the categories.
+    var stripOnTop by remember { mutableStateOf(false) }
+    var topIndex by remember { mutableStateOf(0) }
+    var audioOpen by remember { mutableStateOf(false) }
+    var audioIndex by remember { mutableStateOf(0) }
+    var audioList by remember { mutableStateOf<List<AudioChoice>>(emptyList()) }
+    var favouriteVersion by remember { mutableStateOf(0) }
     var stripIndex by remember { mutableStateOf(0) }
     var stripGroup by remember { mutableStateOf(selectedGroup) }
     var stripTouch by remember { mutableStateOf(0) }
-    val recording = (preview as? LivePreview.Playing)?.recording != null
     fun playingIndex(): Int {
         val id = (preview as? LivePreview.Playing)?.channel?.id ?: (preview as? LivePreview.Tuning)?.channel?.id
             ?: (preview as? LivePreview.Failed)?.channel?.id
         return channels.indexOfFirst { it.id == id }.coerceAtLeast(0)
     }
     if (stripInitiallyOpen) LaunchedEffect(Unit) { stripIndex = playingIndex() }
-    // The strip goes after 10 seconds without a key.
-    LaunchedEffect(stripOpen, stripTouch) {
-        if (stripOpen && !stripInitiallyOpen) {
+    // The strip goes after 10 seconds without a key (not while the Audio list is open).
+    LaunchedEffect(stripOpen, stripTouch, audioOpen) {
+        if (stripOpen && !stripInitiallyOpen && !audioOpen) {
             delay(10_000)
             stripOpen = false
+        }
+    }
+    LaunchedEffect(stripOpen) {
+        if (!stripOpen) {
+            audioOpen = false
+            stripOnTop = false
         }
     }
     // A new category: its channels start at the first.
@@ -1921,6 +1947,134 @@ private fun LiveFullScreen(
     val zoomedIn by remember { androidx.compose.runtime.derivedStateOf { zoom() >= 1f } }
     val playing = preview as? LivePreview.Playing
     val channel = playing?.channel ?: (preview as? LivePreview.Tuning)?.channel ?: (preview as? LivePreview.Failed)?.channel
+
+    // ── Noble fork (25 Dec rewind): the timeline, pause and LIVE ─────────────────────────────────────────────────
+    val recording = playing?.recording
+    LaunchedEffect(channel?.id) { channel?.let(onNeedGuide) }
+    val keeps = remember(channel?.id, guideVersion) { channel != null && LiveGuide.keepsRecordings(channel.id) }
+    val nowProgramme = remember(channel?.id, guideVersion) { channel?.let { LiveGuide.nowAndNext(it.id).first } }
+    /** The programme the timeline spans: the recording playing, else the one on now. */
+    val programme = recording ?: nowProgramme
+    val canScrub = keeps && programme != null && preview !is LivePreview.Tuning
+    var nowTick by remember { mutableStateOf(LiveGuide.nowSec()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowTick = LiveGuide.nowSec()
+            delay(1_000)
+        }
+    }
+    var timelineOpen by remember { mutableStateOf(false) }
+    var timelineTouch by remember { mutableStateOf(0) }
+    /** Where the marker has been moved to (epoch seconds), not played yet. */
+    var scrubTarget by remember { mutableStateOf<Long?>(null) }
+    var scrubKey by remember { mutableStateOf(0) }
+    var scrubTaps by remember { mutableStateOf(0) }
+    var paused by remember { mutableStateOf(false) }
+    var pausedAtSec by remember { mutableStateOf(0L) }
+    var pausedAtMs by remember { mutableStateOf(0L) }
+    val okHeld = remember { booleanArrayOf(false) }
+    val backHandled = remember { booleanArrayOf(false) }
+    /** Where it's playing, in epoch seconds: in a recording, the programme's start plus how far in; live, now. */
+    fun positionSec(): Long {
+        val rec = (preview as? LivePreview.Playing)?.recording ?: return LiveGuide.nowSec()
+        val p = preview as LivePreview.Playing
+        return rec.start + p.recordingOffsetSec + live.player.currentPosition.coerceAtLeast(0L) / 1000
+    }
+    // A new link (a channel, a point picked, back to live): playing, and nothing picked.
+    LaunchedEffect(playing?.url, playing?.openId, channel?.id) {
+        paused = false
+        scrubTarget = null
+        scrubTaps = 0
+    }
+    // The timeline goes 4 seconds after the last key, unless it's paused or the marker is moving.
+    LaunchedEffect(timelineOpen, timelineTouch, paused, scrubTarget) {
+        if (timelineOpen && !paused && scrubTarget == null) {
+            delay(4_000)
+            timelineOpen = false
+        }
+    }
+    /** Plays from [target] (epoch seconds): live when it's at now, else the recording from there. */
+    fun playFrom(target: Long) {
+        val ch = channel ?: return
+        val prog = programme ?: return
+        scrubTarget = null
+        scrubTaps = 0
+        paused = false
+        timelineTouch++
+        val now = LiveGuide.nowSec()
+        if (target >= now - LiveEdgeSec) {
+            if (recording != null || preview is LivePreview.Failed) onBackToLive(ch) else live.player.play()
+            return
+        }
+        val t = target.coerceIn(prog.start, minOf(now - 60, prog.end - 60).coerceAtLeast(prog.start))
+        val p = preview as? LivePreview.Playing
+        val rec = p?.recording
+        if (rec != null && rec == prog) {
+            // Where the player can skip through what it has, it does; otherwise the recording opens from there.
+            val linkStart = rec.start + p.recordingOffsetSec
+            val player = live.player
+            val lengthSec = player.duration.takeIf { it > 0 }?.div(1000) ?: 0L
+            if (player.isCurrentMediaItemSeekable && lengthSec > 0 && t >= linkStart && t <= linkStart + lengthSec - 5) {
+                android.util.Log.i("NobleLive", "Timeline: seek to ${(t - rec.start) / 60} min")
+                runCatching {
+                    player.seekTo((t - linkStart) * 1000)
+                    player.play()
+                }
+                return
+            }
+        }
+        onWatchFrom(ch, prog, t - prog.start)
+    }
+    fun togglePause() {
+        val ch = channel ?: return
+        val p = preview as? LivePreview.Playing ?: return
+        val now = System.currentTimeMillis()
+        if (!paused) {
+            pausedAtSec = positionSec()
+            pausedAtMs = now
+            paused = true
+            timelineOpen = true
+            runCatching { live.player.pause() }
+            return
+        }
+        val awaySec = (now - pausedAtMs) / 1000
+        paused = false
+        timelineTouch++
+        when {
+            // Live on a channel with recordings: carry on from the second it paused, from the recording.
+            p.recording == null && canScrub && awaySec > 15 && programme != null -> onWatchFrom(ch, programme, pausedAtSec - programme.start)
+            // Live with no recordings: a short pause carries on; a long one goes back to live.
+            p.recording == null && awaySec > 20 -> onBackToLive(ch)
+            // A recording the player can't skip through: reopened where it paused, after a long pause.
+            p.recording != null && awaySec > 30 && !live.player.isCurrentMediaItemSeekable ->
+                onWatchFrom(ch, p.recording, pausedAtSec - p.recording.start)
+            else -> runCatching { live.player.play() }
+        }
+    }
+    // The marker stops: about a second after the last tap, it plays from there.
+    LaunchedEffect(scrubKey) {
+        val target = scrubTarget ?: return@LaunchedEffect
+        delay(1_000)
+        if (scrubTarget == target) playFrom(target)
+    }
+    // Leaving full screen while paused: the picture plays on in the guide.
+    DisposableEffect(Unit) { onDispose { if (paused) runCatching { live.player.play() } } }
+
+    // Audio and Favourite on the strip's top row.
+    val audioLabel = remember(live.tracksVersion, playing?.url, previewAudio) {
+        if (previewAudio != null) previewAudio.firstOrNull()
+        else audioChoices(context, live, channel?.id).firstOrNull { it.selected }?.label
+    }
+    val isFavourite = remember(channel?.id, favouriteVersion) { channel != null && LiveChannels.isFavourite(channel.id) }
+    fun openAudio() {
+        audioList = previewAudio?.mapIndexed { i, label -> AudioChoice(label, i == 0) {} }
+            ?: audioChoices(context, live, channel?.id)
+        audioIndex = audioList.indexOfFirst { it.selected }.coerceAtLeast(0)
+        audioOpen = true
+    }
+    var audioAnchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var screenTopLeft by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+
     Box(
         modifier = Modifier
             // noble.20: laid out once at full size and grown with a layer (scale and move), read only while drawing.
@@ -1952,34 +2106,61 @@ private fun LiveFullScreen(
                 clip = true
             }
             .background(Color.Black)
+            .onGloballyPositioned { screenTopLeft = it.positionInWindow() }
             .focusRequester(focusRequester)
             .onPreviewKeyEvent { event ->
                 val native = event.nativeKeyEvent
                 val isOk = native.keyCode == AndroidKeyEvent.KEYCODE_DPAD_CENTER || native.keyCode == AndroidKeyEvent.KEYCODE_ENTER
                 val code = native.keyCode
+                val down = native.action == AndroidKeyEvent.ACTION_DOWN
+                val held = down && (native.repeatCount > 0 || native.isLongPress)
                 if (stripOpen) {
                     stripTouch++
+                    // The Audio list: Up/Down move, OK picks, Back closes it (the strip stays).
+                    if (audioOpen) {
+                        when {
+                            code == AndroidKeyEvent.KEYCODE_BACK -> if (!down) audioOpen = false
+                            isOk -> if (!down) {
+                                audioList.getOrNull(audioIndex)?.pick?.invoke()
+                                audioOpen = false
+                            }
+                            !down -> Unit
+                            code == AndroidKeyEvent.KEYCODE_DPAD_UP -> audioIndex = (audioIndex - 1).coerceAtLeast(0)
+                            code == AndroidKeyEvent.KEYCODE_DPAD_DOWN ->
+                                audioIndex = (audioIndex + 1).coerceAtMost((audioList.size - 1).coerceAtLeast(0))
+                            else -> Unit
+                        }
+                        return@onPreviewKeyEvent true
+                    }
                     // The strip: Back closes it; OK on a channel switches to it.
                     if (code == AndroidKeyEvent.KEYCODE_BACK) {
-                        if (native.action == AndroidKeyEvent.ACTION_UP) stripOpen = false
+                        if (!down) stripOpen = false
                         return@onPreviewKeyEvent true
                     }
                     if (isOk) {
-                        if (native.action == AndroidKeyEvent.ACTION_UP) {
-                            if (stripOnCategories) {
-                                stripOnCategories = false
-                            } else {
-                                channels.getOrNull(stripIndex)?.let { onPickChannel(it) }
-                                stripOpen = false
+                        if (!down) {
+                            when {
+                                stripOnTop && topIndex == 0 -> openAudio()
+                                stripOnTop -> {
+                                    channel?.let { onToggleFavourite(it) }
+                                    favouriteVersion++
+                                }
+                                stripOnCategories -> stripOnCategories = false
+                                else -> {
+                                    channels.getOrNull(stripIndex)?.let { onPickChannel(it) }
+                                    stripOpen = false
+                                }
                             }
                         }
                         return@onPreviewKeyEvent true
                     }
-                    if (native.action != AndroidKeyEvent.ACTION_DOWN) return@onPreviewKeyEvent true
+                    if (!down) return@onPreviewKeyEvent true
                     when (code) {
                         AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
                             val step = if (code == AndroidKeyEvent.KEYCODE_DPAD_LEFT) -1 else 1
-                            if (stripOnCategories) {
+                            if (stripOnTop) {
+                                topIndex = (topIndex + step).coerceIn(0, 1)
+                            } else if (stripOnCategories) {
                                 val to = (stripGroup + step).coerceIn(0, (groups.size - 1).coerceAtLeast(0))
                                 if (to != stripGroup) {
                                     stripGroup = to
@@ -1989,10 +2170,25 @@ private fun LiveFullScreen(
                                 stripIndex = (stripIndex + step).coerceIn(0, (channels.size - 1).coerceAtLeast(0))
                             }
                         }
-                        AndroidKeyEvent.KEYCODE_DPAD_UP -> if (groups.isNotEmpty()) stripOnCategories = true
-                        AndroidKeyEvent.KEYCODE_DPAD_DOWN -> if (stripOnCategories) {
-                            stripOnCategories = false
-                            stripIndex = stripIndex.coerceIn(0, (channels.size - 1).coerceAtLeast(0))
+                        AndroidKeyEvent.KEYCODE_DPAD_UP -> when {
+                            stripOnTop -> Unit
+                            stripOnCategories || groups.isEmpty() -> {
+                                stripOnCategories = false
+                                stripOnTop = true
+                                topIndex = 0
+                            }
+                            else -> stripOnCategories = true
+                        }
+                        AndroidKeyEvent.KEYCODE_DPAD_DOWN -> when {
+                            stripOnTop -> {
+                                stripOnTop = false
+                                stripOnCategories = groups.isNotEmpty()
+                            }
+                            stripOnCategories -> {
+                                stripOnCategories = false
+                                stripIndex = stripIndex.coerceIn(0, (channels.size - 1).coerceAtLeast(0))
+                            }
+                            else -> Unit
                         }
                         AndroidKeyEvent.KEYCODE_CHANNEL_UP -> onZap(-1)
                         AndroidKeyEvent.KEYCODE_CHANNEL_DOWN -> onZap(1)
@@ -2001,23 +2197,56 @@ private fun LiveFullScreen(
                     return@onPreviewKeyEvent true
                 }
                 when {
-                    isOk && native.action == AndroidKeyEvent.ACTION_UP -> {
-                        onOk()
+                    // OK: plays from the marker when it's moving; otherwise pauses and plays on. Held: nothing.
+                    isOk && held -> {
+                        okHeld[0] = true
                         true
                     }
-                    isOk -> true
+                    isOk && down -> true
+                    isOk -> {
+                        if (okHeld[0]) {
+                            okHeld[0] = false
+                        } else {
+                            val target = scrubTarget
+                            when {
+                                target != null -> playFrom(target)
+                                preview is LivePreview.Failed -> onOk()
+                                playing != null -> togglePause()
+                                else -> onOk()
+                            }
+                        }
+                        true
+                    }
                     code == AndroidKeyEvent.KEYCODE_MENU && native.action == AndroidKeyEvent.ACTION_UP -> {
                         onMenu()
                         true
                     }
-                    code == AndroidKeyEvent.KEYCODE_BACK -> false
-                    native.action != AndroidKeyEvent.ACTION_DOWN -> true
+                    // Back closes the timeline first (the marker goes back to where it's playing), then leaves.
+                    code == AndroidKeyEvent.KEYCODE_BACK -> {
+                        if (down && native.repeatCount == 0) backHandled[0] = timelineOpen && !paused
+                        if (backHandled[0]) {
+                            if (!down) {
+                                backHandled[0] = false
+                                scrubTarget = null
+                                scrubTaps = 0
+                                timelineOpen = false
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    !down -> true
                     // Up: the channel strip, on the channel playing.
                     code == AndroidKeyEvent.KEYCODE_DPAD_UP -> {
                         if (zoomedIn) {
+                            scrubTarget = null
+                            scrubTaps = 0
+                            timelineOpen = false
                             stripIndex = playingIndex()
                             stripGroup = selectedGroup
                             stripOnCategories = false
+                            stripOnTop = false
                             stripOpen = true
                         }
                         true
@@ -2031,11 +2260,32 @@ private fun LiveFullScreen(
                         onZap(1)
                         true
                     }
-                    // A programme from the beginning: Left/Right skip back and on. Live: nothing.
+                    // Channels the provider keeps: Left/Right move the marker (faster the more you tap); held, it
+                    // goes to the start (Left) or LIVE (Right). Nothing loads until it stops. Other channels: nothing.
                     code == AndroidKeyEvent.KEYCODE_DPAD_LEFT || code == AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        if (recording) {
-                            onSkip(if (code == AndroidKeyEvent.KEYCODE_DPAD_LEFT) -SkipBackMs else SkipOnMs)
-                            onOk()
+                        val prog = programme
+                        if (canScrub && prog != null) {
+                            val back = code == AndroidKeyEvent.KEYCODE_DPAD_LEFT
+                            val now = LiveGuide.nowSec()
+                            timelineOpen = true
+                            timelineTouch++
+                            if (held) {
+                                val to = if (back) prog.start else now
+                                if (scrubTarget != to) {
+                                    scrubTarget = to
+                                    scrubKey++
+                                }
+                            } else {
+                                scrubTaps++
+                                val step = when {
+                                    scrubTaps <= 3 -> 30L
+                                    scrubTaps <= 8 -> 60L
+                                    else -> 120L
+                                }
+                                val from = scrubTarget ?: if (paused) pausedAtSec else positionSec()
+                                scrubTarget = (from + if (back) -step else step).coerceIn(prog.start, maxOf(prog.start, now))
+                                scrubKey++
+                            }
                         }
                         true
                     }
@@ -2047,7 +2297,7 @@ private fun LiveFullScreen(
             .focusable()
     ) {
         if (playing != null) LiveVideo(live = live, active = true, modifier = Modifier.fillMaxSize())
-        val tuning = preview is LivePreview.Tuning || (playing != null && live.buffering)
+        val tuning = preview is LivePreview.Tuning || (playing != null && live.buffering && !paused)
         if (tuning) {
             androidx.compose.material3.CircularProgressIndicator(
                 color = Cream,
@@ -2063,7 +2313,7 @@ private fun LiveFullScreen(
                 modifier = Modifier.align(Alignment.Center)
             )
         }
-        // What's on: for a few seconds on the way in, after a channel change, and on OK.
+        // What's on: for a few seconds on the way in and after a channel change.
         var bannerShown by remember { mutableStateOf(true) }
         LaunchedEffect(bannerKey, channel?.id) {
             bannerShown = true
@@ -2071,7 +2321,7 @@ private fun LiveFullScreen(
             bannerShown = false
         }
         val bannerAlpha by androidx.compose.animation.core.animateFloatAsState(
-            if (bannerShown && zoomedIn && !stripOpen) 1f else 0f,
+            if (bannerShown && zoomedIn && !stripOpen && !timelineOpen) 1f else 0f,
             androidx.compose.animation.core.tween(220),
             label = "banner"
         )
@@ -2126,6 +2376,19 @@ private fun LiveFullScreen(
                 }
             }
         }
+        if (timelineOpen && zoomedIn && !stripOpen && channel != null) {
+            LiveTimelinePanel(
+                channel = withArt(channel, channels),
+                programme = programme,
+                positionSec = remember(nowTick, playing?.url, playing?.openId) { positionSec() },
+                targetSec = scrubTarget,
+                nowSec = nowTick,
+                paused = paused,
+                pausedAtSec = pausedAtSec,
+                canScrub = canScrub,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
         if (stripOpen && zoomedIn) {
             ChannelStrip(
                 channels = channels,
@@ -2136,8 +2399,33 @@ private fun LiveFullScreen(
                 playingId = channel?.id,
                 current = channel?.let { withArt(it, channels) },
                 guideVersion = guideVersion,
+                topFocus = if (stripOnTop) topIndex else -1,
+                audioLabel = audioLabel,
+                audioOpen = audioOpen,
+                isFavourite = isFavourite,
+                onAudioPlaced = { audioAnchor = it },
+                onVisible = onStripVisible,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
+            val anchor = audioAnchor
+            if (audioOpen && anchor != null) {
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val gap = with(density) { 8.dp.roundToPx() }
+                AudioList(
+                    choices = audioList,
+                    focusedIndex = audioIndex,
+                    modifier = Modifier.layout { measurable, constraints ->
+                        val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                        layout(p.width, p.height) {
+                            // Just above the Audio button, lined up with its left edge.
+                            p.place(
+                                (anchor.left - screenTopLeft.x).toInt(),
+                                (anchor.top - screenTopLeft.y).toInt() - p.height - gap
+                            )
+                        }
+                    }
+                )
+            }
         }
     }
 }
@@ -2146,6 +2434,10 @@ private fun LiveFullScreen(
  * Noble fork (25 Dec redesign, signed off): the channel strip over the picture in full screen. What's on at the top,
  * the categories as pills, and the category's channels as logo tiles with what's on and how far through. Gold marks
  * only what has focus; the category shown and the channel playing are frosted white.
+ *
+ * Noble fork (25 Dec rewind): Audio and Favourite on the top row (Up from the categories). Every tile keeps the same
+ * height, with or without a programme, and the guide loads for the tiles on screen (it only loaded for the rows in the
+ * Live screen's guide, so channels further along showed nothing).
  */
 @Composable
 private fun ChannelStrip(
@@ -2157,12 +2449,28 @@ private fun ChannelStrip(
     playingId: String?,
     current: LiveChannel?,
     guideVersion: Int,
+    /** The top row's button in focus: 0 Audio, 1 Favourite; -1 none. */
+    topFocus: Int = -1,
+    audioLabel: String? = null,
+    audioOpen: Boolean = false,
+    isFavourite: Boolean = false,
+    onAudioPlaced: (androidx.compose.ui.geometry.Rect) -> Unit = {},
+    onVisible: (List<String>) -> Unit = {},
     modifier: Modifier
 ) {
     val pillState = rememberLazyListState()
     val tileState = rememberLazyListState()
     LaunchedEffect(selectedGroup) { runCatching { pillState.animateScrollToItem((selectedGroup - 2).coerceAtLeast(0)) } }
     LaunchedEffect(index, channels) { runCatching { tileState.animateScrollToItem((index - 2).coerceAtLeast(0)) } }
+    // The guide for the tiles on screen, once the row rests.
+    LaunchedEffect(tileState, channels) {
+        androidx.compose.runtime.snapshotFlow {
+            tileState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String }
+        }
+            .distinctUntilChanged()
+            .debounce(200)
+            .collect { onVisible(it) }
+    }
     Column(
         modifier = modifier
             .padding(start = 24.dp, end = 24.dp, bottom = 20.dp)
@@ -2203,6 +2511,23 @@ private fun ChannelStrip(
                     }
                 }
                 Spacer(Modifier.width(12.dp))
+                Box(Modifier.onGloballyPositioned { onAudioPlaced(it.boundsInWindow()) }) {
+                    StripButton(
+                        text = audioLabel?.let { stringResource(R.string.noble_live_audio_with, it) }
+                            ?: stringResource(R.string.noble_live_audio),
+                        icon = androidx.compose.material.icons.Icons.AutoMirrored.Filled.VolumeUp,
+                        focused = topFocus == 0 && !audioOpen,
+                        open = audioOpen
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                StripButton(
+                    text = stringResource(R.string.noble_live_favourite),
+                    icon = favouriteIcon(isFavourite),
+                    focused = topFocus == 1,
+                    open = false
+                )
+                Spacer(Modifier.width(14.dp))
                 LiveClock(Modifier)
             }
             Spacer(Modifier.height(12.dp))
@@ -2246,7 +2571,7 @@ private fun ChannelStrip(
             modifier = Modifier.fillMaxWidth()
         ) {
             itemsIndexed(channels, key = { _, c -> c.id }) { i, ch ->
-                val focused = !onCategories && i == index
+                val focused = !onCategories && topFocus < 0 && i == index
                 val now = remember(ch.id, guideVersion) { LiveGuide.nowAndNext(ch.id).first }
                 Column(Modifier.width(131.dp)) {
                     Box {
@@ -2276,7 +2601,8 @@ private fun ChannelStrip(
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(4.dp))
-                    if (now != null) ProgressBar(now, Modifier.fillMaxWidth())
+                    // The bar's space is kept with no programme, so the strip doesn't change height.
+                    if (now != null) ProgressBar(now, Modifier.fillMaxWidth()) else Spacer(Modifier.height(3.dp))
                 }
             }
         }

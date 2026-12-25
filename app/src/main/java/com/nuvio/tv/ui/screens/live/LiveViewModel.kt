@@ -59,7 +59,14 @@ sealed interface LivePreview {
         /** Noble fork: a programme started from the beginning (the provider's recording), played in the same player. */
         val recording: com.nuvio.tv.core.live.Programme? = null,
         /** For a recording: how far into the programme this link starts, in seconds (it reopens part way). */
-        val recordingOffsetSec: Long = 0
+        val recordingOffsetSec: Long = 0,
+        /**
+         * Noble fork (25 Dec rewind): the provider's recordings start on whole minutes; once this link plays, it moves
+         * on this much more (where the player can), so it lands on the second asked for.
+         */
+        val recordingSkipMs: Long = 0,
+        /** Changes each time a recording is (re)opened, so the same link can open again. */
+        val openId: Long = 0
     ) : LivePreview
     /** [stopped]: it had been playing (the channel dropped), rather than never starting. */
     data class Failed(val channel: LiveChannel, val stopped: Boolean = false) : LivePreview
@@ -432,6 +439,35 @@ class LiveViewModel @Inject constructor(
     }
 
     /**
+     * Noble fork (25 Dec rewind): [channel] from [atSec] seconds into [programme], from the provider's recording, in the
+     * same player: a point picked on the timeline, or carrying on after a pause. The recording starts on the minute
+     * and the player moves on the rest.
+     */
+    fun watchFrom(channel: LiveChannel, programme: com.nuvio.tv.core.live.Programme, atSec: Long) {
+        val length = programme.end - programme.start
+        val at = atSec.coerceIn(0L, (length - 60).coerceAtLeast(0L))
+        val minute = (at / 60) * 60
+        val url = com.nuvio.tv.core.live.LiveGuide.restartUrlAt(channel, programme.start + minute, programme.end) ?: return
+        previewJob?.cancel()
+        android.util.Log.i("NobleLive", "Watch from ${at / 60} min ${at % 60} s into the programme")
+        _uiState.update {
+            it.copy(
+                focused = channel,
+                preview = LivePreview.Playing(
+                    channel, url, emptyMap(), recording = programme,
+                    recordingOffsetSec = minute, recordingSkipMs = (at - minute) * 1000,
+                    openId = System.nanoTime()
+                )
+            )
+        }
+    }
+
+    /** Noble fork (25 Dec rewind): [channel]'s guide, whichever category it's in (the timeline needs what's on now). */
+    fun loadGuideForChannel(channel: LiveChannel) {
+        viewModelScope.launch { runCatching { com.nuvio.tv.core.live.LiveGuide.load(channel) } }
+    }
+
+    /**
      * Noble fork (25 Dec): the recording again, from [atSec] into the programme: after it froze, or to skip where the
      * provider's recording can't be skipped through (its catch-up starts on whole minutes).
      */
@@ -440,9 +476,15 @@ class LiveViewModel @Inject constructor(
         val programme = current.recording ?: return
         val length = programme.end - programme.start
         val at = atSec.coerceIn(0L, (length - 60).coerceAtLeast(0L))
-        val url = com.nuvio.tv.core.live.LiveGuide.restartUrlAt(current.channel, programme.start + at, programme.end) ?: return
+        // The provider's recordings start on whole minutes; the player moves on the rest.
+        val minute = (at / 60) * 60
+        val url = com.nuvio.tv.core.live.LiveGuide.restartUrlAt(current.channel, programme.start + minute, programme.end) ?: return
         android.util.Log.i("NobleLive", "Recording reopened ${at / 60} min in")
-        _uiState.update { it.copy(preview = current.copy(url = url, recordingOffsetSec = at)) }
+        _uiState.update {
+            it.copy(preview = current.copy(
+                url = url, recordingOffsetSec = minute, recordingSkipMs = (at - minute) * 1000, openId = System.nanoTime()
+            ))
+        }
     }
 
     /** Going full screen: the preview lets go of the picture so the player has the decoder to itself. */
