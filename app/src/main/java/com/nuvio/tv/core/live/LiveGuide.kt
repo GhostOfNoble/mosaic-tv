@@ -93,6 +93,9 @@ object LiveGuide {
         return cur.takeIf { now - it.start >= RESTART_MIN_SEC }
     }
 
+    /** Noble fork (25 Dec rewind): whether the provider keeps recordings of [channelId] (the addon's guide says). */
+    fun keepsRecordings(channelId: String): Boolean = (restartDays[channelId] ?: 0) > 0
+
     /**
      * The addon's link to the recording of [programme] on [channel], from its start: `<addon>/restart/<streamId>/
      * <start epoch s>/<minutes>.ts`. The addon turns it into the provider's catch-up link, so the login stays there.

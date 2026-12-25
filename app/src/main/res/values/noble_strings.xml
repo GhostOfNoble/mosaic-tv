@@ -59,6 +59,19 @@
     <string name="noble_live_hint_options">Options</string>
     <string name="noble_live_watching_now">Watching now</string>
     <string name="noble_live_watching_tag">WATCHING</string>
+    <!-- Noble fork (25 Dec): rewind, pause and LIVE in full screen; Audio and Favourite on the channel strip. -->
+    <string name="noble_live_tl_behind">%1$s behind live · Hold ▶ for LIVE · Hold ◀ for the start</string>
+    <string name="noble_live_tl_live">Live · ◀ goes back · Hold ◀ for the start</string>
+    <string name="noble_live_tl_ok_here">OK watches from here · Hold ▶ for LIVE · Hold ◀ for the start</string>
+    <string name="noble_live_tl_ok_live">OK goes back to live</string>
+    <string name="noble_live_tl_paused">Paused at %1$s · OK plays on</string>
+    <string name="noble_live_tl_bubble">%1$s · %2$s behind</string>
+    <string name="noble_live_tl_live_now">Live now %1$s</string>
+    <string name="noble_live_tl_live_pill">LIVE</string>
+    <string name="noble_live_audio">Audio</string>
+    <string name="noble_live_audio_with">Audio · %1$s</string>
+    <string name="noble_live_audio_none">Only one sound track</string>
+    <string name="noble_live_favourite">Favourite</string>
     <string name="noble_restart_available">Can start from the beginning (started %1$d min ago)</string>
     <string name="noble_trending">Trending</string>
     <string name="noble_trending_today">Today</string>
