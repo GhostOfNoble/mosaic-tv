@@ -116,7 +116,7 @@ Next build list. Not started: Nabil will say "ready to build" and confirm the wh
 - "Letter" tile in the profile picture grid: Nabil likes the letter picture as it is (25 Dec). Dropped.
 
 ## Shipped
-Details of each build are in the [GitHub Releases](https://github.com/GhostOfNoble/nuvio-echo-noble/releases) and the history file.
+Details of each build are in the [GitHub Releases](https://github.com/GhostOfNoble/mosaic-tv/releases) and the history file.
 - noble.1 to 5: own app next to Nuvio, sign-in and sync, Trakt, own updates, one-click live TV, failover.
 - noble.6 to 9: channel zapping, one-click play for films, Mum mode, Top 20 rows, per-profile Live settings.
 - noble.10 to 17: TV guide, reminders, Live screen, new Search.
