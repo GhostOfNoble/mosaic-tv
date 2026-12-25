@@ -3,15 +3,15 @@
 The only list of what's planned, done and parked for Mosaic. It lives on the `main` branch and the Backlog thread looks after it.
 Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The detail behind older items is in [studio/BACKLOG-HISTORY.md](studio/BACKLOG-HISTORY.md).
 
-Latest release: **noble.35** (23 Dec 2026). TV test 23-25 Dec: everything tested passed; two items not seen yet (see below).
+Latest release: **noble.36** (25 Dec 2026). TV test 25 Dec 08:02: all passed except skipping in a programme started from the beginning (see Next fix).
 
 ## Waiting on Nabil
-1. **Say yes to the next build** (the items under "Next fix"). Nothing else is waiting on him.
+1. Nothing right now. The next build is approved (25 Dec 08:32) and with Deployment and Testing; he'll test it on the TV when it's out.
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
 
 ## In noble.35 (TV test 23-25 Dec)
-- **Update bar reachable from Home:** Up from Home's first row, and from the profile icon, goes to Download when the bar is showing (regression from noble.27). S. Not seen yet: no update to show (25 Dec). Check when the next release appears.
+- **Update bar reachable from Home:** Up from Home's first row, and from the profile icon, goes to Download when the bar is showing (regression from noble.27). S. **PASSED 25 Dec** (Up from Home lands on Download).
 - **CloudStream extensions turned off** (Nabil confirmed 23 Dec he doesn't use them): extension settings hidden, no extension loaded. See [the security audit](studio/SECURITY-AUDIT-2026-12-08.md). S.
 - **Dead source on resume:** when the chosen source fails to start, the next one is tried or the source list opens. S-M. Not tested (hard to reproduce); Nabil 23 Dec 03:59: assume fine for now, watch for it.
 - **Full-screen live TV:** no black strip down the right edge, and the profile picture no longer shows over the video (Nabil's photo, 23 Dec). S each. **PASSED on the TV 23 Dec 03:47.**
@@ -21,10 +21,26 @@ Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's 
 - **From official Nuvio** (Nabil's yes, 23 Dec): TrueHD crash fixed on the Fire Stick (ceb66b369), steadier seeking (23cca335e), outro times past the end ignored (7154bd05f), bad auto-play filter no longer crashes (b7c9c8b84), profile switch race (c985ced69).
 - **Design pieces approved 23 Dec:** readable Settings (bigger descriptions, labels at least 12 sp, shorter Mum mode texts, one-line add-on info); Mosaic letter profile pictures; gold Watchlist bookmark on Home posters; gold stars on big calendar days. **PASSED 25 Dec.**
 
+## In noble.36 (released 25 Dec 04:29; TV test 25 Dec 08:02)
+Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
+- **Live TV redesign:** category pills above the guide, big preview with now-playing panel, real logos in the guide, channel strip in full screen; Up/Down no longer change channel. **PASSED** (logos, channel strip).
+- **From the start plays in Live's own player:** Back doesn't reload the stream **PASSED**. Left/Right skip **FAILED** (does nothing; see Next fix).
+- **Live channel stops mid-watch:** backup feeds are tried; the message now reads "This channel stopped. OK tries again."
+- **Settings > Profiles > Avatars:** Back returns to Profiles. **PASSED.**
+- **From official Nuvio:** blocked-stream retry with a fallback user-agent, pause honoured while buffering, skip button stays when animations are off, play without sound when audio copy protection fails.
+
+## In the next build (approved 25 Dec 08:32; code done, commit 169faf7, handed to Deployment and Testing)
+- **From the start: keys dead, and a frozen recording never recovers** (Nabil 25 Dec 08:02). M. All four parts below.
+  - Keys, reproduced in the preview test (commit e1215e6, shot 87c): after Hold OK > From the start, Up doesn't open the strip. (The earlier note that the presses reach the full-screen view was wrong.)
+  - Cause (strong guess): the menu closes while its button has focus; the Live page's "focus enters here" rule then sends focus to the channel's row in the hidden guide a frame or two after full screen took it. Left/Right/Up move around the invisible guide; Back works because it's handled apart from focus. Live channels aren't affected (OK there doesn't go through the menu).
+  - Freeze (confirmed in code): Live's freeze watchdog is off for recordings, so a provider stall stays frozen for good; with the keys dead, the only way out was leaving Live TV. Why the recording stalled at about 3 minutes is unknown.
+  - Skipping: can't be tested until the keys work. Live's player also lacks the old player's .ts settings, likely needed to work out a recording's length before it can skip (guess).
+  - One fix: (1) full screen keeps focus when entered from the menu; (2) the old player's .ts settings; (3) a watchdog for recordings that reopens at the same point via the addon's /restart route; (4) skips fall back to reopening 1 minute earlier/later when the player can't skip. Prove it with the same preview step before any build.
+- **Speed profile covering the Live screen, for the Fire Stick.** Done with hand-written profile rules (no long GitHub run needed). S.
+- **Remember the audio track per channel.** S.
+
 ## Next fix (nothing starts until Nabil says yes)
-- **Live channel stops mid-watch and won't restart** (Nabil 23 Dec 04:08, full screen on the Live screen): "This channel didn't start. OK tries it full screen"; OK shows a spinner, then the same message. Code facts: the message shows straight away on a player error, or after the freeze watchdog's 3 same-link reconnects (8 s each). OK calls LiveViewModel.previewChannel > resolve(), which asks the addon again and always takes the FIRST stream, so backup feeds are never tried on the Live screen. The text is the preview-failed string, even mid-watch. Fix: on failure or after the reconnects, try the channel's other streams before giving up; when it was already playing, say "the channel stopped, OK tries again". Provider or app cause not known yet; adb logcat "NobleLive" lines would show whether the watchdog fired. Also cover the hard-error case (provider cuts the stream): reconnect to the same link first, then try the backup feeds, and only then show the corrected message. S-M, must-have.
-- **Settings > Profiles > Avatars, then Back goes to Home instead of Profiles** (Nabil 23 Dec 04:02; reproduced again 25 Dec). Older bug, not new in noble.35 (ProfileSettingsContent and AvatarSettingsContent unchanged since 1 Dec). Cause NOT confirmed; guess: focus falls to the sidebar when the Profiles row disappears, and the sidebar's Back goes Home. Confirm with adb logcat. Fix: request focus inside Avatars when it opens, and make its Back go to Profiles. S.
-- **Back from Live's full player reloads the stream** (Nabil 25 Dec). Cause found in code: Live has two full screens. Zoom (OK on the channel already in the preview) enlarges the same player, and Back shrinks it with no reload. Full player (Menu key, or OK on a channel not in the preview) opens PlayerScreen: LiveViewModel.onWatch sets the preview to Idle, and on Back LiveScreen.onReturn calls startPreview, so the stream tunes in again. The channel-list overlay (LiveChannelOverlay.kt) only exists in the full player. Fix direction: keep live channels in Live's own zoomed full screen with the new channel list, so the player is never handed over (covered by the Branding thread's redesign). M.
+- Nothing waiting.
 
 ## Later
 **Mum**
@@ -35,16 +51,7 @@ Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's 
 - Better profile avatars. M, nice-to-have.
 
 **Live TV**
-- **Live TV full-screen controls** (Nabil decided 25 Dec, option A "channel strip"; design only, not approved to build). Replaces the earlier "Down opens the list in a restarted programme" idea. M-L overall.
-  - Strip closed: Up opens the strip; Down does nothing; Up/Down no longer change channel; Left/Right skip back/forward in a programme restarted from the beginning (nothing in normal live); Back returns to the Live TV screen with the same stream still playing (no reload).
-  - Strip open: opens on the channels. Left/Right move between channels, OK switches, Up goes to the category row (Left/Right pick a category), Down returns to the channels, Down from the channels does nothing, Back closes the strip. No button-hint row.
-  - Code facts: today Live's zoomed full screen (LiveScreen.kt LiveFullScreen) zaps on Up/Down; PlayerScreen's live branch zaps on Up/Down and opens the old list (LiveChannelOverlay) on Left. The reload fix (Next fix, "Back from Live's full player reloads") is to keep live and restarted programmes in Live's own zoomed player with the strip.
-  - Unknown: whether Live's player can seek inside a restarted (timeshift) stream. Check before restart moves out of PlayerScreen.
-  - Design concepts SIGNED OFF by Nabil 25 Dec 03:20 ("perfect"): live-tv-screen-r2.png and A-channel-strip-r3.png in /mnt/project-files/noble-mosaic-reskin/live-overlay-dec25/ (project files, not in the repo).
-  - Live screen redesign (same sign-off): categories become a pill row above the guide (left column gone); preview ~880 dp wide with the now-playing panel beside it; real logos in the guide; hint "Hold OK Options". Both screens: frosted white for the selected pill and logo tiles; gold only on the focused row or tile; progress bars and now line white.
-  - Still waits on "make the change", and Nabil must see screenshots rendered from the real code before the build.
-- Speed profile covering the Live screen, for the Fire Stick. S, must-have.
-- Channel number zapping; remember the audio track per channel; clean channel names; favourite channels row on Nabil's Home. S each, nice-to-have.
+- Channel number zapping; clean channel names; favourite channels row on Nabil's Home. S each, nice-to-have.
 - Live channels in Search. S-M, nice-to-have.
 - Wrong guide on some channels (e.g. Sky Sports Arena showing "First Dates", 25 Dec): not the app. The guide shows whatever the addon returns for that stream id (<addon>/guide/<id>), so the provider's guide data is matched to the wrong channel. Checking further means looking at the addon, which needs Nabil's OK.
 - Check with Nabil: do the 4K channels (TNT, Sky Sports) still buffer full screen? Last reported 30 Nov.
@@ -53,11 +60,9 @@ Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's 
 - One live traffic check of a test build, to confirm the security audit. Costs one run. S, nice-to-have.
 
 **From official Nuvio (beta.5 to beta.9, seen 4 to 20 Dec).** Commit references are in the history file, under "From upstream". Already in Mosaic: Home returns focus to the last card in a row. Picks for noble.35 are listed above.
-- Player: retry blocked streams (403/428, beta.5); pause honoured while buffering (beta.5). S-M.
-- Player: skip button stays when animations are off; next episode keeps the same source (beta.7); offer picture without sound when audio copy protection fails (beta.6). S to S-M.
-- Continue Watching: ignore old resumes (beta.5). S.
-- Details: fewer redraws (beta.9); MDBList stutter (beta.5). S to S-M.
-- Add-ons: crash when deleting one (beta.5); tidy up leftover scrapers (beta.9). S.
+- Details: fewer redraws (beta.9). S-M.
+- Left out of the 25 Dec build: next episode keeps the same source (our streams code differs a lot from Nuvio's); Continue Watching ignores old resumes (our code differs by about 700 lines); Details MDBList stutter (only matters when signed in to MDBList). S-M each.
+- Add-ons: tidy up leftover scrapers (beta.9). S.
 - Design choices: library statuses (beta.7), "in your library" badge (beta.6), Calendar month view and badges (beta.5). M each.
 - Newer torrent engine (beta.7); stream cards use the theme's focus ring (beta.9); MDBList keeps progress when paused (beta.8). S each.
 
@@ -78,6 +83,7 @@ Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's 
 ## Parked
 - **Profiles review**: the Fire Stick test it waited on is done (25 Dec), so it can be picked up when Nabil asks. Picks: hold Back in Mum mode opens Settings with the profile icon at the top; Mum sees only Mum-mode profiles, bigger; the launcher icon follows the start-up profile; each profile keeps its own theme. Also: Who's watching in the Mosaic look, Mum mode saved with her profile, and the wrong "no profile switching" text. M. [Proposal](https://claude.ai/artifact/7qRbiPehihht9gpBshSbH5), preview branch `claude/project-thread-lfb05u`.
 - ClearKey streams (beta.5): no use for them.
+- Add-on delete crash fix (beta.5): not needed; our add-on screen doesn't have the part that crashes.
 - Outside this app: Favourites tile and a photo for Mum's profile.
 - Mosaic opening when Mum's Fire Stick turns on: Nabil doesn't want it (25 Dec). Dropped.
 - "Letter" tile in the profile picture grid: Nabil likes the letter picture as it is (25 Dec). Dropped.
