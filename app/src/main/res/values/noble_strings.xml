@@ -58,7 +58,6 @@
     <string name="noble_live_preview_ok_full">Full screen</string>
     <string name="noble_live_hint_options">Options</string>
     <string name="noble_live_watching_now">Watching now</string>
-    <string name="noble_live_channel_number">Channel %1$d</string>
     <string name="noble_live_watching_tag">WATCHING</string>
     <string name="noble_restart_available">Can start from the beginning (started %1$d min ago)</string>
     <string name="noble_trending">Trending</string>

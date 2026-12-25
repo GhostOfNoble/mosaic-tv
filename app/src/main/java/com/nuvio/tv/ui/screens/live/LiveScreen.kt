@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -401,7 +400,7 @@ fun LiveScreen(
         ) {
                 val picked = state.focused?.let { pickedProgramme(it.id) }
                 NowPanel(
-                    channel = state.focused,
+                    channel = state.focused?.let { withArt(it, state.channels) },
                     previewFocus = previewFocus,
                     onPreviewOk = {
                         val p = viewModel.uiState.value.preview
@@ -665,7 +664,7 @@ fun LiveScreen(
                 zoom = { zoom.value },
                 from = previewBounds,
                 origin = pageOrigin,
-                number = shownId?.let { id -> state.channels.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.plus(1) },
+                number = null,
                 focusRequester = fullScreenFocus,
                 bannerKey = bannerKey,
                 onZap = { step ->
@@ -1107,6 +1106,13 @@ private fun LogoTile(channel: LiveChannel, modifier: Modifier, focused: Boolean 
  * picture, and the same address as /channel-logo.svg is the bare logo (addon 1.16.0). Saved favourites and recents
  * keep the poster too, so they get it as well.
  */
+/** A saved channel (last watched, favourites) can lack its picture: take it from the loaded list when it's there. */
+private fun withArt(channel: LiveChannel, loaded: List<LiveChannel>): LiveChannel =
+    if (liveLogoUrl(channel) != null) channel
+    else loaded.firstOrNull { it.id == channel.id && liveLogoUrl(it) != null }
+        ?: LiveChannels.find(channel.id)?.takeIf { liveLogoUrl(it) != null }
+        ?: channel
+
 internal fun liveLogoUrl(channel: LiveChannel): String? =
     channel.logo?.takeIf { it.isNotBlank() }
         ?: channel.poster?.takeIf { "/channel.svg?" in it }?.replace("/channel.svg?", "/channel-logo.svg?")
@@ -1213,7 +1219,7 @@ private fun NowPanel(
                 Spacer(Modifier.width(10.dp))
                 Column {
                     Text(
-                        if (number != null) "${stringResource(R.string.noble_live_channel_number, number)} · $name" else name,
+                        name,
                         color = Muted,
                         fontSize = 10.sp,
                         maxLines = 1,
@@ -1267,10 +1273,6 @@ private fun NowPanel(
                             maxLines = 1
                         )
                     }
-                }
-                if (now.description.isNotBlank()) {
-                    Spacer(Modifier.height(7.dp))
-                    Text(now.description, color = Soft, fontSize = 10.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             } else {
                 Text(stringResource(R.string.noble_live_no_guide), color = Muted, fontSize = 11.sp)
@@ -1989,7 +1991,7 @@ private fun LiveFullScreen(
                 index = stripIndex,
                 onCategories = stripOnCategories,
                 playingId = channel?.id,
-                current = channel,
+                current = channel?.let { withArt(it, channels) },
                 guideVersion = guideVersion,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
@@ -2028,7 +2030,7 @@ private fun ChannelStrip(
             .padding(start = 17.dp, end = 17.dp, top = 15.dp, bottom = 15.dp)
     ) {
         if (current != null) {
-            val (now, next) = remember(current.id, guideVersion) { LiveGuide.nowAndNext(current.id) }
+            val now = remember(current.id, guideVersion) { LiveGuide.nowAndNext(current.id).first }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoTile(current, Modifier.size(width = 75.dp, height = 31.dp), nameSize = 9.sp)
                 Spacer(Modifier.width(12.dp))
@@ -2058,19 +2060,7 @@ private fun ChannelStrip(
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                Column(horizontalAlignment = Alignment.End) {
-                    if (next != null) {
-                        Text(
-                            "${stringResource(R.string.noble_live_next)} ${clockText(next.start)} · ${next.title}",
-                            color = Soft,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 260.dp)
-                        )
-                    }
-                    LiveClock(Modifier)
-                }
+                LiveClock(Modifier)
             }
             Spacer(Modifier.height(12.dp))
         }
