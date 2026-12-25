@@ -42,9 +42,10 @@ Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
 
 ## Next fix (nothing starts until Nabil says yes)
 - **Rewind, pause and go back to live on channels that keep recordings** (Nabil 25 Dec 15:34). L, must-have for him. Not approved.
-  - A scrubber: Left/Right move a marker and nothing loads until OK (one reload there). Hold Right jumps to LIVE (OK there goes back to live); hold Left jumps to the programme's start. OK pauses. Up still opens the strip, Down still does nothing, Back closes one step at a time.
-  - Nabil's changes 25 Dec 15:39: no separate "Back to live" or "Watch from the start" options; Options move into the Up strip as a top row (Up from the categories) with "Audio" (not "Sound track") and Favourites; no subtitles; Hold OK on the full-screen picture does nothing.
-  - Previews: /mnt/project-files/noble-mosaic-reskin/live-rewind-dec25/v2.png (project files, not in the repo).
+  - A scrubber: taps on Left/Right only move the marker; it loads once, about 1 second after the last tap, or at once on OK. Hold Right jumps to LIVE (OK there goes back to live); hold Left jumps to the programme's start. OK pauses. Up still opens the strip, Down still does nothing, Back closes one step at a time.
+  - Nabil's changes 25 Dec 15:39: no separate "Back to live" or "Watch from the start" options; Options move into the Up strip as a top row (Up from the categories) with "Audio" (not "Sound track") and Favourite; no subtitles; Hold OK on the full-screen picture does nothing.
+  - Nabil 15:41: the strip button is "Favourite" (singular: favourites this channel); with the Audio list open, only the focused row is gold and the Audio pill is frosted.
+  - Previews: /mnt/project-files/noble-mosaic-reskin/live-rewind-dec25/v3.png (project files, not in the repo).
   - Confirmed from the addon: its /restart route plays any start time within the channel's archive (provider's tv_archive days), to the whole minute. 2 days for Sky Sports, TNT and UK channels (checked 1 Dec).
   - Likely: his recordings can't be skipped inside the player (each skip reloads), so the scrubber jumps to the whole minute.
   - Guesses: how close to live a recording gets (likely a few minutes behind). Pause on channels with no recordings: short pauses carry on, long ones rejoin live.
