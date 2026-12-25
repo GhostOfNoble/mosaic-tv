@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.core.profile.ProfileManager
+import com.nuvio.tv.core.sync.HomeCatalogSettingsSyncService
 import com.nuvio.tv.core.sync.ProfileSettingsSyncService
 import com.nuvio.tv.core.sync.ProfileSyncService
 import com.nuvio.tv.core.sync.SetProfilePinResult
@@ -49,6 +50,7 @@ class ProfileSelectionViewModel @Inject constructor(
     private val profileManager: ProfileManager,
     private val profileSyncService: ProfileSyncService,
     private val profileSettingsSyncService: ProfileSettingsSyncService,
+    private val homeCatalogSettingsSyncService: HomeCatalogSettingsSyncService,
     private val avatarRepository: AvatarRepository,
     private val profileBackgroundRepository: ProfileBackgroundRepository,
     memberAccessRepository: MemberAccessRepository,
@@ -210,11 +212,7 @@ class ProfileSelectionViewModel @Inject constructor(
                 if (profile != null) {
                     profileSyncService.pushToRemote()
                     val copyResult = copyFromProfileId?.let { sourceProfileId ->
-                        profileSettingsSyncService.copyProfileSetup(
-                            sourceProfileId = sourceProfileId,
-                            targetProfileId = profile.id,
-                            copyProviderCredentials = copyProviderCredentials
-                        )
+                        copySetup(sourceProfileId, profile.id, copyProviderCredentials)
                     }
                     refreshProfilePinStates()
                     CreateProfileResult.Created(profile, copyResult)
@@ -233,6 +231,21 @@ class ProfileSelectionViewModel @Inject constructor(
         }
     }
 
+    /** A profile's settings, then Home's row order, hidden rows and renamed rows, which are saved apart. */
+    private suspend fun copySetup(
+        sourceProfileId: Int,
+        targetProfileId: Int,
+        copyProviderCredentials: Boolean
+    ): Result<Unit> {
+        val settings = profileSettingsSyncService.copyProfileSetup(
+            sourceProfileId = sourceProfileId,
+            targetProfileId = targetProfileId,
+            copyProviderCredentials = copyProviderCredentials
+        )
+        if (settings.isFailure) return settings
+        return homeCatalogSettingsSyncService.copyToProfile(sourceProfileId, targetProfileId)
+    }
+
     fun copyProfileSettings(
         sourceProfileId: Int,
         targetProfileId: Int,
@@ -243,11 +256,7 @@ class ProfileSelectionViewModel @Inject constructor(
         viewModelScope.launch {
             _isCopyingSettings.value = true
             val result = try {
-                profileSettingsSyncService.copyProfileSetup(
-                    sourceProfileId = sourceProfileId,
-                    targetProfileId = targetProfileId,
-                    copyProviderCredentials = copyProviderCredentials
-                )
+                copySetup(sourceProfileId, targetProfileId, copyProviderCredentials)
             } finally {
                 _isCopyingSettings.value = false
             }

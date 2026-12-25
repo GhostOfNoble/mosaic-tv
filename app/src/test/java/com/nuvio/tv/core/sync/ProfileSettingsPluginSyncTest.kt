@@ -165,6 +165,7 @@ class ProfileSettingsPluginSyncTest {
     @Test
     fun `changing grouping automatically syncs and local plugin changes do not`() = runTest(dispatcher) {
         val harness = harness(authenticated = true)
+        harness.service.pullCurrentProfileFromRemote().getOrThrow()
         runCurrent()
 
         harness.pluginStore(1).edit { prefs ->
@@ -184,6 +185,74 @@ class ProfileSettingsPluginSyncTest {
             .getValue(PluginDataStore.FEATURE).jsonObject
             .getValue(PluginDataStore.GROUP_STREAMS_BY_REPOSITORY).jsonObject
         assertEquals("true", remoteGrouping.getValue("value").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `switching to a profile new to this TV does not upload its empty settings`() = runTest(dispatcher) {
+        val harness = harness(authenticated = true)
+        harness.remote[2] = settings(grouping(true), theme = "account theme")
+        harness.store(1, "theme_settings").edit { it[stringPreferencesKey("theme")] = "primary theme" }
+        harness.service.pullCurrentProfileFromRemote().getOrThrow()
+        runCurrent()
+
+        harness.activeProfileId.value = 2
+        runCurrent()
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        assertTrue(harness.pushes.isEmpty())
+        assertEquals(settings(grouping(true), theme = "account theme"), harness.remote[2])
+    }
+
+    @Test
+    fun `a change made before the download succeeds never replaces the account's settings`() = runTest(dispatcher) {
+        val harness = harness(authenticated = true)
+        harness.remote[1] = settings(grouping(true), theme = "account theme")
+        runCurrent()
+        val theme = harness.store(1, "theme_settings")
+        theme.edit { it[stringPreferencesKey("theme")] = "picked too early" }
+        runCurrent()
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertTrue(harness.pushes.isEmpty())
+
+        harness.service.pullCurrentProfileFromRemote().getOrThrow()
+        runCurrent()
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        assertTrue(harness.pushes.isEmpty())
+        assertEquals("account theme", theme.value[stringPreferencesKey("theme")])
+    }
+
+    @Test
+    fun `a change made before the download goes up when the account has nothing for the profile`() = runTest(dispatcher) {
+        val harness = harness(authenticated = true)
+        runCurrent()
+        harness.store(1, "theme_settings").edit { it[stringPreferencesKey("theme")] = "first theme" }
+        runCurrent()
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertTrue(harness.pushes.isEmpty())
+
+        harness.service.pullCurrentProfileFromRemote().getOrThrow()
+
+        assertEquals(listOf(1), harness.pushes)
+    }
+
+    @Test
+    fun `a change made just before a switch uploads to the profile it was made in`() = runTest(dispatcher) {
+        val harness = harness(authenticated = true)
+        harness.service.pullCurrentProfileFromRemote().getOrThrow()
+        runCurrent()
+        harness.store(1, "theme_settings").edit { it[stringPreferencesKey("theme")] = "new theme" }
+        runCurrent()
+        harness.activeProfileId.value = 2
+        runCurrent()
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        assertEquals(listOf(1), harness.pushes)
     }
 
     @Test
@@ -305,7 +374,7 @@ class ProfileSettingsPluginSyncTest {
         )
         services += service
         val plugins = PluginDataStore(mockk(relaxed = true), Moshi.Builder().build(), factory, profileManager)
-        return Harness(service, plugins, factory, remote, pulls, pushes)
+        return Harness(service, plugins, factory, remote, pulls, pushes, activeProfileId)
     }
 
     private fun grouping(enabled: Boolean) = buildJsonObject {
@@ -338,7 +407,8 @@ class ProfileSettingsPluginSyncTest {
         val factory: ProfileDataStoreFactory,
         val remote: MutableMap<Int, JsonObject>,
         val pulls: MutableList<Int>,
-        val pushes: MutableList<Int>
+        val pushes: MutableList<Int>,
+        val activeProfileId: MutableStateFlow<Int>
     ) {
         fun store(profileId: Int, feature: String) = factory.get(profileId, feature) as TestPreferencesStore
         fun pluginStore(profileId: Int) = store(profileId, PluginDataStore.FEATURE)

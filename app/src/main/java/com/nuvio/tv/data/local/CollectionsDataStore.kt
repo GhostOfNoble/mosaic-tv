@@ -62,8 +62,11 @@ class CollectionsDataStore @Inject constructor(
             }
         }
 
-    suspend fun setCollections(collections: List<Collection>) {
-        store().edit { prefs ->
+    suspend fun setCollections(
+        collections: List<Collection>,
+        profileId: Int = profileManager.activeProfileId.value
+    ) {
+        store(profileId).edit { prefs ->
             if (collections.isEmpty()) {
                 prefs.remove(collectionsKey)
             } else {
@@ -113,13 +116,17 @@ class CollectionsDataStore @Inject constructor(
         return parseCollections(json)
     }
 
-    suspend fun getCurrentCollections(): List<Collection> {
-        val prefs = store().data.first()
+    suspend fun getCurrentCollections(
+        profileId: Int = profileManager.activeProfileId.value
+    ): List<Collection> {
+        val prefs = store(profileId).data.first()
         return parseCollections(prefs[collectionsKey])
     }
 
-    suspend fun exportCurrentProfileJson(): String? {
-        val prefs = store().data.first()
+    suspend fun exportCurrentProfileJson(
+        profileId: Int = profileManager.activeProfileId.value
+    ): String? {
+        val prefs = store(profileId).data.first()
         return prefs[collectionsKey]
     }
 

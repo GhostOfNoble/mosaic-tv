@@ -20,11 +20,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,6 +36,8 @@ private const val FULL_STARTUP_PULL_TTL_MS = 6 * 60 * 60 * 1000L
 private const val FOREGROUND_ACTIVITY_PULL_DELAY_MS = 2_500L
 private const val FOREGROUND_ACTIVITY_PULL_MIN_INTERVAL_MS = 2 * 60_000L
 private const val PERIODIC_SURFACE_PULL_INTERVAL_MS = 15 * 60_000L
+/** Waits between tries for a profile's settings and collections; the last one repeats until they arrive. */
+private val SETUP_RETRY_DELAYS_MS = longArrayOf(3_000L, 10_000L, 30_000L, 60_000L, 120_000L)
 
 internal data class SurfacePullFreshness(
     val key: String? = null,
@@ -70,9 +74,17 @@ class StartupSyncService @Inject constructor(
     private val cwEnrichmentCache: com.nuvio.tv.data.local.ContinueWatchingEnrichmentCache
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** Guards starting, finishing and queueing the start-up sync, so a sync asked for as one ends isn't lost. */
+    private val scheduleLock = Any()
+    @Volatile
     private var startupPullJob: Job? = null
+    private var setupPullJob: Job? = null
+    private var setupPullKey: String? = null
+    /** Profiles (per account) whose collections have been downloaded since the app started. */
+    private val downloadedCollections = ConcurrentHashMap.newKeySet<String>()
     private var activityPullJob: Job? = null
     private var periodicSurfacePullJob: Job? = null
+    @Volatile
     private var lastPulledKey: String? = null
     private var lastPulledIncludedProfileSettings: Boolean = false
     private var lastPulledAtMs: Long = 0L
@@ -101,8 +113,18 @@ class StartupSyncService @Inject constructor(
                         if (force && started) forceSyncRequested = false
                     }
                     is AuthState.SignedOut -> {
-                        startupPullJob?.cancel()
-                        startupPullJob = null
+                        synchronized(scheduleLock) {
+                            startupPullJob?.cancel()
+                            startupPullJob = null
+                            setupPullJob?.cancel()
+                            setupPullJob = null
+                            setupPullKey = null
+                            pendingResyncKey = null
+                            pendingResyncIncludesProfileSettings = false
+                        }
+                        downloadedCollections.clear()
+                        // This TV's settings are emptied on sign-out: download before uploading again.
+                        profileSettingsSyncService.forgetDownloads()
                         activityPullJob?.cancel()
                         activityPullJob = null
                         periodicSurfacePullJob?.cancel()
@@ -113,8 +135,6 @@ class StartupSyncService @Inject constructor(
                         activityPullFreshness = SurfacePullFreshness()
                         forceSyncRequested = false
                         forceSyncIncludesProfileSettings = true
-                        pendingResyncKey = null
-                        pendingResyncIncludesProfileSettings = false
                     }
                     is AuthState.Loading -> Unit
                 }
@@ -221,7 +241,7 @@ class StartupSyncService @Inject constructor(
                     }
                 }
                 "profile_settings" -> {
-                    profileSettingsSyncService.pullCurrentProfileFromRemote()
+                    profileSettingsSyncService.pullCurrentProfileFromRemote(profileId)
                         .onSuccess { applied ->
                             Log.d(TAG, "Realtime profile settings pull completed profile=$profileId applied=$applied")
                         }
@@ -239,7 +259,7 @@ class StartupSyncService @Inject constructor(
                         }
                 }
                 "collections" -> {
-                    collectionSyncService.pullFromRemote()
+                    collectionSyncService.pullFromRemote(profileId)
                         .onSuccess { applied ->
                             Log.d(TAG, "Realtime collections pull completed profile=$profileId applied=$applied")
                         }
@@ -337,8 +357,7 @@ class StartupSyncService @Inject constructor(
         return pullNuvioLibrary(profileId)
     }
 
-    private fun pullKey(userId: String): String {
-        val profileId = profileManager.activeProfileId.value
+    private fun pullKey(userId: String, profileId: Int = profileManager.activeProfileId.value): String {
         return "${userId}_p${profileId}"
     }
 
@@ -346,13 +365,14 @@ class StartupSyncService @Inject constructor(
         userId: String,
         force: Boolean = false,
         includeProfileSettings: Boolean = true
-    ): Boolean {
-        val key = pullKey(userId)
+    ): Boolean = synchronized(scheduleLock) {
+        val profileId = profileManager.activeProfileId.value
+        val key = pullKey(userId, profileId)
         val now = SystemClock.elapsedRealtime()
         val sameKey = lastPulledKey == key
         val coversProfileSettings = !includeProfileSettings || lastPulledIncludedProfileSettings
         if (!force && sameKey && coversProfileSettings) {
-            return false
+            return@synchronized false
         }
         if (
             force &&
@@ -361,7 +381,7 @@ class StartupSyncService @Inject constructor(
             startupPullJob?.isActive != true &&
             now - lastPulledAtMs < FORCE_RESYNC_MIN_INTERVAL_MS
         ) {
-            return false
+            return@synchronized false
         }
         // Never cancel an active sync — it may be mid-write to DataStore.
         // Instead, schedule a follow-up sync after the current one finishes.
@@ -370,8 +390,10 @@ class StartupSyncService @Inject constructor(
                 pendingResyncKey = key
                 pendingResyncIncludesProfileSettings =
                     pendingResyncIncludesProfileSettings || includeProfileSettings
+                // A profile picked meanwhile shouldn't have to wait for the other one's whole sync.
+                if (includeProfileSettings) startSetupPull(userId, profileId, waitFirst = false)
             }
-            return false
+            return@synchronized false
         }
         activityPullJob?.cancel()
         activityPullJob = null
@@ -380,7 +402,10 @@ class StartupSyncService @Inject constructor(
             val maxAttempts = 3
             var syncCompleted = false
             for (attempt in 1..maxAttempts) {
+                // Another profile was picked: the follow-up below is for that one.
+                if (profileManager.activeProfileId.value != profileId) break
                 val result = pullRemoteData(
+                    profileId = profileId,
                     userId = userId,
                     force = force,
                     includeProfileSettings = includeProfileSettings
@@ -398,42 +423,97 @@ class StartupSyncService @Inject constructor(
                 }
 
                 Log.w(TAG, "Startup sync attempt $attempt failed for key=$key", result.exceptionOrNull())
-                if (attempt < maxAttempts) {
+                if (attempt < maxAttempts && profileManager.activeProfileId.value == profileId) {
                     delay(3000)
                 }
             }
-            
-            val resyncKey = pendingResyncKey
-            if (resyncKey != null) {
-                val resyncIncludesProfileSettings = pendingResyncIncludesProfileSettings
-                pendingResyncKey = null
-                pendingResyncIncludesProfileSettings = false
-                if (
-                    !syncCompleted ||
-                    resyncKey != lastPulledKey ||
-                    (resyncIncludesProfileSettings && !lastPulledIncludedProfileSettings)
-                ) {
-                    scheduleStartupPull(
-                        userId = userId,
-                        force = true,
-                        includeProfileSettings = resyncIncludesProfileSettings
-                    )
+            coroutineContext.ensureActive()
+            finishStartupPull(coroutineContext[Job], userId, profileId, syncCompleted, includeProfileSettings)
+        }
+        true
+    }
+
+    /** Ends a start-up sync, then starts the follow-up if one was asked for or another profile is open by now. */
+    private fun finishStartupPull(
+        job: Job?,
+        userId: String,
+        profileId: Int,
+        syncCompleted: Boolean,
+        includedProfileSettings: Boolean
+    ): Unit = synchronized(scheduleLock) {
+        if (startupPullJob !== job) return@synchronized
+        // Cleared here, not left to the job's own end: a job that still counts as running can't be followed up.
+        startupPullJob = null
+        val resyncKey = pendingResyncKey
+        val resyncIncludesProfileSettings = pendingResyncIncludesProfileSettings
+        pendingResyncKey = null
+        pendingResyncIncludesProfileSettings = false
+
+        val switched = profileManager.activeProfileId.value != profileId
+        val followUpNeeded = switched || resyncKey != null && (
+            !syncCompleted ||
+                resyncKey != lastPulledKey ||
+                (resyncIncludesProfileSettings && !lastPulledIncludedProfileSettings)
+            )
+        if (followUpNeeded) {
+            scheduleStartupPull(
+                userId = userId,
+                force = true,
+                includeProfileSettings = switched || resyncIncludesProfileSettings
+            )
+        } else if (includedProfileSettings) {
+            startSetupPull(userId, profileId, waitFirst = true)
+        }
+    }
+
+    private fun isSetupDownloaded(userId: String, profileId: Int): Boolean =
+        profileSettingsSyncService.hasDownloaded(profileId) && pullKey(userId, profileId) in downloadedCollections
+
+    /**
+     * Downloads the open profile's settings and collections until both have arrived, for a profile picked while
+     * another sync is running and for a download that failed. Does nothing if both are here already.
+     */
+    private fun startSetupPull(userId: String, profileId: Int, waitFirst: Boolean): Unit = synchronized(scheduleLock) {
+        val key = pullKey(userId, profileId)
+        if (isSetupDownloaded(userId, profileId)) return@synchronized
+        if (setupPullKey == key && setupPullJob?.isActive == true) return@synchronized
+        // An older one for another profile isn't cancelled mid-write: it stops by itself at its next check.
+        setupPullKey = key
+        setupPullJob = scope.launch {
+            val self = coroutineContext[Job]
+            fun stillWanted() = synchronized(scheduleLock) { setupPullJob === self } &&
+                (authManager.authState.value as? AuthState.FullAccount)?.userId == userId &&
+                profileManager.activeProfileId.value == profileId
+
+            var attempt = 0
+            if (waitFirst) delay(SETUP_RETRY_DELAYS_MS[attempt++])
+            while (stillWanted() && !isSetupDownloaded(userId, profileId)) {
+                if (!profileSettingsSyncService.hasDownloaded(profileId)) {
+                    profileSettingsSyncService.pullCurrentProfileFromRemote(profileId)
+                        .onFailure { Log.w(TAG, "Settings download failed for profile $profileId, will retry", it) }
                 }
+                if (stillWanted() && key !in downloadedCollections) {
+                    collectionSyncService.pullFromRemote(profileId)
+                        .onSuccess { downloadedCollections += key }
+                        .onFailure { Log.w(TAG, "Collections download failed for profile $profileId, will retry", it) }
+                }
+                if (isSetupDownloaded(userId, profileId)) break
+                delay(SETUP_RETRY_DELAYS_MS[attempt.coerceAtMost(SETUP_RETRY_DELAYS_MS.lastIndex)])
+                attempt++
             }
         }
-        return true
     }
 
     private suspend fun pullRemoteData(
+        profileId: Int,
         userId: String,
         force: Boolean,
         includeProfileSettings: Boolean
     ): Result<Unit> {
         try {
-            val profileId = profileManager.activeProfileId.value
             val syncState = startupSyncPreferences.getState(profileId)
             val canUseWarmSync = !force &&
-                lastPulledKey == pullKey(userId) &&
+                lastPulledKey == pullKey(userId, profileId) &&
                 lastPulledAtMs > 0L &&
                 syncState.lastFullPullUserId == userId &&
                 syncState.lastFullPullAtMs > 0L &&
@@ -449,7 +529,8 @@ class StartupSyncService @Inject constructor(
             }
 
             Log.d(TAG, "Pulling remote data for profile $profileId")
-            pullBroadRemoteData(profileId, includeProfileSettings)
+            pullBroadRemoteData(profileId, userId, includeProfileSettings)
+            check(profileManager.activeProfileId.value == profileId) { "Profile switched during sync" }
 
             val shouldUseSupabaseWatchProgressSync = watchProgressSyncService.shouldUseSupabaseWatchProgressSync(profileId)
             Log.d(
@@ -492,7 +573,8 @@ class StartupSyncService @Inject constructor(
     ): Result<Unit> {
         try {
             Log.d(TAG, "Running warm remote sync for profile $profileId")
-            pullBroadRemoteData(profileId, includeProfileSettings)
+            pullBroadRemoteData(profileId, userId, includeProfileSettings)
+            check(profileManager.activeProfileId.value == profileId) { "Profile switched during sync" }
             val shouldUseSupabaseWatchProgressSync = watchProgressSyncService.shouldUseSupabaseWatchProgressSync(profileId)
             Log.d(
                 TAG,
@@ -526,13 +608,14 @@ class StartupSyncService @Inject constructor(
 
     private suspend fun pullBroadRemoteData(
         profileId: Int,
+        userId: String,
         includeProfileSettings: Boolean
     ) {
         profileSyncService.pullFromRemote().getOrElse { throw it }
         Log.d(TAG, "Pulled profiles from remote")
 
         if (includeProfileSettings) {
-            profileSettingsSyncService.pullCurrentProfileFromRemote()
+            profileSettingsSyncService.pullCurrentProfileFromRemote(profileId)
                 .onSuccess { applied ->
                     Log.d(TAG, "Profile settings blob pull completed for profile $profileId (applied=$applied)")
                 }
@@ -608,8 +691,9 @@ class StartupSyncService @Inject constructor(
 
             val collectionJob = async {
                 try {
-                    collectionSyncService.pullFromRemote()
+                    collectionSyncService.pullFromRemote(profileId)
                         .onSuccess { applied ->
+                            downloadedCollections += pullKey(userId, profileId)
                             Log.d(TAG, "Collections pull completed for profile $profileId (applied=$applied)")
                         }
                         .onFailure { e ->

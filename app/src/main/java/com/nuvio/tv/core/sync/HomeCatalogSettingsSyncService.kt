@@ -10,6 +10,7 @@ import com.nuvio.tv.domain.model.AuthState
 import com.nuvio.tv.domain.model.enabledAddons
 import com.nuvio.tv.domain.repository.AddonRepository
 import io.github.jan.supabase.postgrest.Postgrest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -101,12 +102,16 @@ class HomeCatalogSettingsSyncService @Inject constructor(
         }
     }
 
-    suspend fun pushToRemote(reason: String = "unspecified"): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun pushToRemote(
+        reason: String = "unspecified",
+        profileId: Int = profileManager.activeProfileId.value
+    ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val profileId = profileManager.activeProfileId.value
             val syncScope = currentScope(profileId)
                 ?: return@withContext Result.success(Unit)
             val payload = loadLocalPayload()
+            // Built from the active profile's rows: after a switch they'd be the wrong profile's.
+            if (currentScope(profileId) != syncScope) return@withContext Result.success(Unit)
             Log.d(TAG, "Push start profile=$profileId reason=$reason ${payload.summary()}")
             pushPayload(syncScope, payload)
 
@@ -131,7 +136,7 @@ class HomeCatalogSettingsSyncService @Inject constructor(
                 if (localPayload.items.isNotEmpty()) {
                     isSyncingFromRemote = true
                     try {
-                        layoutPreferenceDataStore.applyCatalogSettingsFromRemote(localPayload)
+                        layoutPreferenceDataStore.applyCatalogSettingsFromRemote(localPayload, profileId)
                     } finally {
                         isSyncingFromRemote = false
                     }
@@ -168,7 +173,7 @@ class HomeCatalogSettingsSyncService @Inject constructor(
 
             isSyncingFromRemote = true
             try {
-                layoutPreferenceDataStore.applyCatalogSettingsFromRemote(remotePayload)
+                layoutPreferenceDataStore.applyCatalogSettingsFromRemote(remotePayload, profileId)
             } finally {
                 isSyncingFromRemote = false
             }
@@ -184,10 +189,40 @@ class HomeCatalogSettingsSyncService @Inject constructor(
     fun triggerPush() {
         if (isSyncingFromRemote) return
         if (!authManager.isAuthenticated) return
+        val profileId = profileManager.activeProfileId.value
         pushJob?.cancel()
         pushJob = scope.launch {
             delay(500)
-            pushToRemote(reason = "triggerPush")
+            pushToRemote(reason = "triggerPush", profileId = profileId)
+        }
+    }
+
+    /**
+     * Copies Home's row order, hidden rows and renamed rows to another profile. They live apart from the
+     * profile's other settings, so copying a profile's settings alone leaves them out.
+     */
+    suspend fun copyToProfile(sourceProfileId: Int, targetProfileId: Int): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            require(sourceProfileId != targetProfileId)
+            val saved = if (authManager.isAuthenticated) fetchRemoteBlob(sourceProfileId)?.settingsJson else null
+            val payload = saved?.let { settings ->
+                json.decodeFromJsonElement(SyncHomeCatalogPayload.serializer(), settings)
+            }
+            if (saved != null && payload != null && payload.items.isNotEmpty()) {
+                pushSettingsJson(targetProfileId, saved)
+                if (cachedSharedSettings?.scope?.profileId == targetProfileId) cachedSharedSettings = null
+                layoutPreferenceDataStore.applyCatalogSettingsFromRemote(payload, targetProfileId)
+            } else {
+                // Nothing saved on the account (or signed out): this TV's own copy is all there is.
+                layoutPreferenceDataStore.copyHomeCatalogSettings(sourceProfileId, targetProfileId)
+            }
+            Log.d(TAG, "Copied home rows from $sourceProfileId to $targetProfileId")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to copy home rows from $sourceProfileId to $targetProfileId", e)
+            Result.failure(e)
         }
     }
 
@@ -199,10 +234,14 @@ class HomeCatalogSettingsSyncService @Inject constructor(
 
     private suspend fun pushPayload(syncScope: HomeCatalogSyncScope, payload: SyncHomeCatalogPayload) {
         val jsonElement = mergedSharedPayloadJson(syncScope, payload)
+        pushSettingsJson(syncScope.profileId, jsonElement)
+        cachedSharedSettings = CachedSharedSettings(scope = syncScope, settingsJson = jsonElement)
+    }
 
+    private suspend fun pushSettingsJson(profileId: Int, settingsJson: JsonObject) {
         val params = buildJsonObject {
-            put("p_profile_id", syncScope.profileId)
-            put("p_settings_json", jsonElement)
+            put("p_profile_id", profileId)
+            put("p_settings_json", settingsJson)
             put("p_platform", HOME_CATALOG_SHARED_SYNC_PLATFORM)
             putSyncOriginClientId(syncClientIdentity)
         }
@@ -210,7 +249,6 @@ class HomeCatalogSettingsSyncService @Inject constructor(
         withJwtRefreshRetry {
             postgrest.rpc("sync_push_home_catalog_settings", params)
         }
-        cachedSharedSettings = CachedSharedSettings(scope = syncScope, settingsJson = jsonElement)
     }
 
     private suspend fun fetchRemoteBlob(profileId: Int): SupabaseHomeCatalogSettingsBlob? {

@@ -50,10 +50,11 @@ class CollectionSyncService @Inject constructor(
      * Push local collections JSON to Supabase via RPC.
      * Uses a SECURITY DEFINER function to handle RLS for linked devices.
      */
-    suspend fun pushToRemote(): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun pushToRemote(
+        profileId: Int = profileManager.activeProfileId.value
+    ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val profileId = profileManager.activeProfileId.value
-            val json = collectionsDataStore.exportCurrentProfileJson()
+            val json = collectionsDataStore.exportCurrentProfileJson(profileId)
 
             val collectionsJsonElement = if (json.isNullOrBlank()) {
                 JsonArray(emptyList())
@@ -81,12 +82,13 @@ class CollectionSyncService @Inject constructor(
 
     /**
      * Pull remote collections JSON and apply locally.
-     * Returns true if local state was updated.
+     * Returns true if local state was updated. Everything is read from and saved to [profileId], so a
+     * download that finishes after a profile switch can't land in the profile switched to.
      */
-    suspend fun pullFromRemote(): Result<Boolean> = withContext(Dispatchers.IO) {
+    suspend fun pullFromRemote(
+        profileId: Int = profileManager.activeProfileId.value
+    ): Result<Boolean> = withContext(Dispatchers.IO) {
         try {
-            val profileId = profileManager.activeProfileId.value
-
             val params = buildJsonObject {
                 put("p_profile_id", profileId)
             }
@@ -105,14 +107,14 @@ class CollectionSyncService @Inject constructor(
             val remoteCollections = collectionsDataStore.importFromJson(remoteJson)
 
             // Preserve local if remote is empty but local has data
-            val localCollections = collectionsDataStore.getCurrentCollections()
+            val localCollections = collectionsDataStore.getCurrentCollections(profileId)
             if (remoteCollections.isEmpty() && localCollections.isNotEmpty()) {
                 Log.w(TAG, "Remote collections empty while local has ${localCollections.size}; preserving local")
                 return@withContext Result.success(false)
             }
 
             // Check if different
-            val localJson = collectionsDataStore.exportCurrentProfileJson() ?: ""
+            val localJson = collectionsDataStore.exportCurrentProfileJson(profileId) ?: ""
             if (remoteJson == localJson) {
                 Log.d(TAG, "Remote collections already match local for profile $profileId")
                 return@withContext Result.success(false)
@@ -120,7 +122,7 @@ class CollectionSyncService @Inject constructor(
 
             isSyncingFromRemote = true
             try {
-                collectionsDataStore.setCollections(remoteCollections)
+                collectionsDataStore.setCollections(remoteCollections, profileId)
             } finally {
                 isSyncingFromRemote = false
             }
@@ -139,10 +141,12 @@ class CollectionSyncService @Inject constructor(
     fun triggerPush() {
         if (isSyncingFromRemote) return
         if (!authManager.isAuthenticated) return
+        // The profile that was edited, even if another one is opened before the push goes out.
+        val profileId = profileManager.activeProfileId.value
         pushJob?.cancel()
         pushJob = scope.launch {
             delay(500)
-            pushToRemote()
+            pushToRemote(profileId)
         }
     }
 }

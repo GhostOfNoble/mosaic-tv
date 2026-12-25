@@ -22,21 +22,25 @@ import com.nuvio.tv.data.local.StreamBadgeSettingsDataStore
 import com.nuvio.tv.data.local.TmdbSettingsDataStore
 import com.nuvio.tv.data.remote.supabase.SupabaseProfileSetupCopyResult
 import com.nuvio.tv.data.remote.supabase.SupabaseProfileSettingsBlob
+import com.nuvio.tv.domain.model.AuthState
 import com.nuvio.tv.domain.repository.MetaRepository
 import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -56,6 +60,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -186,8 +191,13 @@ class ProfileSettingsSyncService @Inject constructor(
     @Volatile
     private var applyingRemoteBlob: Boolean = false
 
-    @Volatile
-    private var skipNextPushSignature: String? = null
+    /** Profiles (per account) whose settings have been downloaded since the app started. */
+    private val downloadedProfiles = MutableStateFlow<Set<String>>(emptySet())
+    /** What the account holds for each of those, as last downloaded or uploaded. */
+    private val accountSignatures = ConcurrentHashMap<String, String>()
+    /** Profiles changed on this TV before their download succeeded. */
+    private val changedBeforeDownload = ConcurrentHashMap.newKeySet<String>()
+    private val pushJobs = ConcurrentHashMap<Int, Job>()
     private var foregroundPullJob: Job? = null
     private var lastForegroundPullAtMs: Long = 0L
 
@@ -212,6 +222,39 @@ class ProfileSettingsSyncService @Inject constructor(
 
     init {
         observeLocalSettingsChangesAndSync()
+        scope.launch {
+            var known = emptySet<Int>()
+            profileManager.profiles.collect { profiles ->
+                val current = profiles.mapTo(mutableSetOf()) { it.id }
+                (known - current).forEach { forgetDownloads(it) }
+                known = current
+            }
+        }
+    }
+
+    private fun sessionKey(profileId: Int): String {
+        val userId = (authManager.authState.value as? AuthState.FullAccount)?.userId
+        return "${userId}_p$profileId"
+    }
+
+    fun hasDownloaded(profileId: Int): Boolean = sessionKey(profileId) in downloadedProfiles.value
+
+    private fun markDownloaded(profileId: Int) {
+        val key = sessionKey(profileId)
+        downloadedProfiles.update { it + key }
+    }
+
+    /** Whether the account's settings for this profile are on this TV yet (since the app started). */
+    fun settingsDownloaded(profileId: Int): Flow<Boolean> =
+        downloadedProfiles.map { sessionKey(profileId) in it }.distinctUntilChanged()
+
+    /** A deleted profile's number can be reused, and signing out empties this TV: download again before uploading. */
+    fun forgetDownloads(profileId: Int? = null) {
+        val suffix = profileId?.let { "_p$it" }
+        fun matches(key: String) = suffix == null || key.endsWith(suffix)
+        downloadedProfiles.update { keys -> keys.filterNotTo(mutableSetOf(), ::matches) }
+        accountSignatures.keys.removeAll(::matches)
+        changedBeforeDownload.removeAll(::matches)
     }
 
     private suspend fun <T> withJwtRefreshRetry(block: suspend () -> T): T {
@@ -223,11 +266,13 @@ class ProfileSettingsSyncService @Inject constructor(
         }
     }
 
-    suspend fun pushCurrentProfileToRemote(): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun pushCurrentProfileToRemote(
+        profileId: Int = profileManager.activeProfileId.value
+    ): Result<Unit> = withContext(Dispatchers.IO) {
         syncMutex.withLock {
             try {
-                val profileId = profileManager.activeProfileId.value
                 pushProfileToRemote(profileId)
+                markDownloaded(profileId)
                 Log.d(TAG, "Pushed profile settings blob for profile $profileId")
                 Result.success(Unit)
             } catch (e: Exception) {
@@ -237,28 +282,35 @@ class ProfileSettingsSyncService @Inject constructor(
         }
     }
 
-    suspend fun pullCurrentProfileFromRemote(): Result<Boolean> = withContext(Dispatchers.IO) {
+    suspend fun pullCurrentProfileFromRemote(
+        profileId: Int = profileManager.activeProfileId.value
+    ): Result<Boolean> = withContext(Dispatchers.IO) {
         syncMutex.withLock {
             try {
-                val profileId = profileManager.activeProfileId.value
                 val inheritedPluginSettingsApplied = pullInheritedPluginSettings(profileId)
                 val blob = pullProfileFromRemote(profileId)
                 lastForegroundPullAtMs = SystemClock.elapsedRealtime()
-                if (blob == null) {
+                val featuresJson = blob?.get("features")?.jsonObject
+                if (featuresJson == null) {
                     Log.d(TAG, "No remote profile settings blob for profile $profileId; keeping local settings")
+                    markDownloaded(profileId)
+                    // Nothing on the account to lose, so a change that waited for this can go up now.
+                    if (changedBeforeDownload.remove(sessionKey(profileId))) pushProfileToRemote(profileId)
                     return@withLock Result.success(inheritedPluginSettingsApplied)
                 }
-
-                val featuresJson = blob["features"]?.jsonObject
-                    ?: return@withLock Result.success(inheritedPluginSettingsApplied)
                 val remoteSignature = buildSettingsSignature(featuresJson)
                 val localSignature = buildSettingsSignature(profileId)
                 if (remoteSignature == localSignature) {
                     Log.d(TAG, "Remote profile settings already match local for profile $profileId")
+                    accountSignatures[sessionKey(profileId)] = remoteSignature
+                    changedBeforeDownload.remove(sessionKey(profileId))
+                    markDownloaded(profileId)
                     return@withLock Result.success(inheritedPluginSettingsApplied)
                 }
 
                 applySettingsBlob(profileId, featuresJson, remoteSignature)
+                changedBeforeDownload.remove(sessionKey(profileId))
+                markDownloaded(profileId)
                 Log.d(TAG, "Applied remote profile settings blob for profile $profileId")
                 Result.success(true)
             } catch (e: Exception) {
@@ -287,7 +339,10 @@ class ProfileSettingsSyncService @Inject constructor(
                         ) {
                             providerCredentialSyncService.syncFromRemote().getOrThrow()
                         }
-                        val sourceBlob = if (sourceProfileId == profileManager.activeProfileId.value) {
+                        // This TV's copy only counts once the account's has been downloaded.
+                        val sourceBlob = if (
+                            sourceProfileId == profileManager.activeProfileId.value && hasDownloaded(sourceProfileId)
+                        ) {
                             exportSettingsBlob(sourceProfileId).also { blob ->
                                 pushProfileToRemote(sourceProfileId, blob)
                             }
@@ -342,6 +397,7 @@ class ProfileSettingsSyncService @Inject constructor(
                         featuresJson = targetFeatures,
                         signature = buildSettingsSignature(targetFeatures)
                     )
+                    if (authManager.isAuthenticated) markDownloaded(targetProfileId)
                     if (copyProviderCredentials) {
                         if (authManager.isAuthenticated) {
                             if (profileManager.activeProfileId.value == targetProfileId) {
@@ -395,6 +451,9 @@ class ProfileSettingsSyncService @Inject constructor(
         withJwtRefreshRetry {
             postgrest.rpc("sync_push_profile_settings_blob", params)
         }
+        (resolvedSettingsJson["features"] as? JsonObject)?.let { features ->
+            accountSignatures[sessionKey(profileId)] = buildSettingsSignature(features)
+        }
     }
 
     private suspend fun pullProfileFromRemote(profileId: Int): JsonObject? {
@@ -413,11 +472,8 @@ class ProfileSettingsSyncService @Inject constructor(
         featuresJson: JsonObject,
         signature: String
     ) {
-        val isActiveProfile = profileManager.activeProfileId.value == profileId
         importSettingsBlob(profileId, featuresJson)
-        if (isActiveProfile) {
-            skipNextPushSignature = signature
-        }
+        accountSignatures[sessionKey(profileId)] = signature
     }
 
     private suspend fun pullInheritedPluginSettings(profileId: Int): Boolean {
@@ -515,29 +571,43 @@ class ProfileSettingsSyncService @Inject constructor(
                                 "$feature={${buildFeatureSignature(prefs, feature)}}"
                             }
                     }
+                    // The first value is what the profile already holds: opening a profile isn't a change.
                     combine(featureFlows) { signatures ->
                         signatures.joinToString(separator = "||")
                     }
+                        .distinctUntilChanged()
+                        .drop(1)
+                        .map { signature -> profileId to signature }
                 }
-                .distinctUntilChanged()
-                .drop(1)
-                .debounce(SETTINGS_PUSH_DEBOUNCE_MS)
-                .collect { signature ->
-                    if (!authManager.isAuthenticated) return@collect
-                    if (applyingRemoteBlob) return@collect
-                    if (profileDataStoreFactory.corruptedFileNames.isNotEmpty()) {
-                        Log.w(TAG, "DataStore corruption detected (${profileDataStoreFactory.corruptedFileNames}) — pulling from remote instead of pushing")
-                        profileDataStoreFactory.corruptedFileNames.clear()
-                        pullCurrentProfileFromRemote()
-                        return@collect
+                .collect { (profileId, signature) ->
+                    pushJobs[profileId]?.cancel()
+                    pushJobs[profileId] = scope.launch {
+                        delay(SETTINGS_PUSH_DEBOUNCE_MS)
+                        withContext(NonCancellable) { uploadLocalChange(profileId, signature) }
                     }
-                    if (signature == skipNextPushSignature) {
-                        skipNextPushSignature = null
-                        return@collect
-                    }
-                    pushCurrentProfileToRemote()
                 }
         }
+    }
+
+    private suspend fun uploadLocalChange(profileId: Int, signature: String) {
+        if (!authManager.isAuthenticated) return
+        if (applyingRemoteBlob) return
+        if (profileDataStoreFactory.corruptedFileNames.isNotEmpty()) {
+            Log.w(TAG, "DataStore corruption detected (${profileDataStoreFactory.corruptedFileNames}) — pulling from remote instead of pushing")
+            profileDataStoreFactory.corruptedFileNames.clear()
+            pullCurrentProfileFromRemote(profileId)
+            return
+        }
+        // This TV may hold older settings than the account, or none: uploading them first would overwrite the
+        // account's. The download brings the account's settings, or sends this change up if there are none.
+        if (!hasDownloaded(profileId)) {
+            Log.d(TAG, "Holding back a settings change for profile $profileId until its download succeeds")
+            changedBeforeDownload += sessionKey(profileId)
+            // The download may have finished in between.
+            if (!hasDownloaded(profileId)) return
+        }
+        if (signature == accountSignatures[sessionKey(profileId)]) return
+        pushCurrentProfileToRemote(profileId)
     }
 
     private suspend fun buildSettingsSignature(profileId: Int): String {

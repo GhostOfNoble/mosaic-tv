@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
@@ -133,6 +134,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -149,6 +151,8 @@ data class SplashBackground(
 val LocalSplashBackground = compositionLocalOf { SplashBackground() }
 
 private const val MAX_SUPPORTED_FONT_SCALE = 1.15f
+/** How long a profile without a mode waits for its settings to download (it asks after this, say when offline). */
+private const val ACCOUNT_SETUP_WAIT_MS = 12_000L
 
 data class DrawerItem(
     val route: String,
@@ -200,6 +204,9 @@ open class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var startupSyncService: StartupSyncService
+
+    @Inject
+    lateinit var profileSettingsSyncService: com.nuvio.tv.core.sync.ProfileSettingsSyncService
 
     @Inject
     lateinit var androidTvChannelSyncService: com.nuvio.tv.core.sync.androidtv.AndroidTvChannelSyncService
@@ -757,7 +764,31 @@ open class MainActivity : ComponentActivity() {
                     // "layout chosen" flag; they count as Advanced.
                     val legacySetupDone = mainUiPrefs.hasChosenLayout
                     val prefsLoading = legacySetupDone == null || !mainUiPrefs.experienceModeLoaded || installedAddons == null
-                    if (!prefsLoading) {
+                    // Noble fork (25 Dec 2026): a profile that's new to this TV has no mode here until its settings
+                    // download. Wait for that before asking, or it asks a profile that's set up already.
+                    val signedIn = authState is AuthState.FullAccount
+                    val accountChecked by key(activeProfileId, startupSession, signedIn) {
+                        androidx.compose.runtime.produceState(initialValue = !signedIn) {
+                            if (!signedIn) return@produceState
+                            kotlinx.coroutines.withTimeoutOrNull(ACCOUNT_SETUP_WAIT_MS) {
+                                profileSettingsSyncService.settingsDownloaded(activeProfileId).first { it }
+                            }
+                            // The mode may have just been saved: give the screen a moment to pick it up.
+                            if (experienceModeDataStore.mode.first() != null || layoutPreferenceDataStore.hasChosenLayout.first()) {
+                                delay(1_500)
+                            }
+                            value = true
+                        }
+                    }
+                    val waitingForAccount = !prefsLoading && !accountChecked &&
+                        mainUiPrefs.experienceMode == null && legacySetupDone == false
+                    if (waitingForAccount) {
+                        // Seen only when the start-up picture is switched off.
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            com.nuvio.tv.ui.components.LoadingIndicator()
+                        }
+                    }
+                    if (!prefsLoading && !waitingForAccount) {
                     val effectiveExperienceMode = mainUiPrefs.experienceMode
                         ?: if (legacySetupDone) ExperienceMode.ADVANCED else null
                     val needsExperienceSelection = effectiveExperienceMode == null

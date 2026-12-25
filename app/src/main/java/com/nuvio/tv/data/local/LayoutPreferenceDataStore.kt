@@ -673,6 +673,19 @@ class LayoutPreferenceDataStore @Inject constructor(
         return readHomeCatalogSettingsState(store().data.first())
     }
 
+    /** Copies Home's row order, hidden rows and renamed rows from one profile to another, on this TV. */
+    suspend fun copyHomeCatalogSettings(sourceProfileId: Int, targetProfileId: Int) {
+        val source = readHomeCatalogSettingsState(store(sourceProfileId).data.first())
+        store(targetProfileId).edit { prefs ->
+            if (source.orderKeys.isEmpty()) prefs.remove(homeCatalogOrderKeysKey)
+            else prefs[homeCatalogOrderKeysKey] = gson.toJson(source.orderKeys)
+            if (source.disabledKeys.isEmpty()) prefs.remove(disabledHomeCatalogKeysKey)
+            else prefs[disabledHomeCatalogKeysKey] = gson.toJson(source.disabledKeys.toList())
+            if (source.customTitles.isEmpty()) prefs.remove(customCatalogTitlesKey)
+            else prefs[customCatalogTitlesKey] = gson.toJson(source.customTitles)
+        }
+    }
+
     internal suspend fun exportCatalogSettingsToSyncPayload(
         addons: List<Addon>,
         collections: List<Collection>
@@ -684,7 +697,10 @@ class LayoutPreferenceDataStore @Inject constructor(
         )
     }
 
-    suspend fun applyCatalogSettingsFromRemote(payload: SyncHomeCatalogPayload) {
+    suspend fun applyCatalogSettingsFromRemote(
+        payload: SyncHomeCatalogPayload,
+        profileId: Int = profileManager.activeProfileId.value
+    ) {
         val sortedItems = payload.items.sortedBy { it.order }
         val orderKeys = sortedItems.map { item ->
             if (item.isCollection) homeCollectionKey(item.collectionId)
@@ -700,7 +716,7 @@ class LayoutPreferenceDataStore @Inject constructor(
             key to item.customTitle
         }.filterValues { it.isNotBlank() }
 
-        store().edit { prefs ->
+        store(profileId).edit { prefs ->
             prefs[hideUnreleasedContentKey] = payload.hideUnreleasedContent
             if (orderKeys.isNotEmpty()) {
                 prefs[homeCatalogOrderKeysKey] = gson.toJson(orderKeys)
