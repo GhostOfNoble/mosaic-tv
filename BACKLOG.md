@@ -6,12 +6,12 @@ Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The deta
 Latest release: **noble.36** (25 Dec 2026). TV test 25 Dec 08:02: all passed except skipping in a programme started from the beginning (see Next fix).
 
 ## Waiting on Nabil
-1. **Say yes (or not) to the fix for skipping in From the start** (under "Next fix").
+1. **Say yes (or not) to the From the start fix** (under "Next fix").
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
 
 ## In noble.35 (TV test 23-25 Dec)
-- **Update bar reachable from Home:** Up from Home's first row, and from the profile icon, goes to Download when the bar is showing (regression from noble.27). S. Not seen yet: no update to show (25 Dec). Check when the next release appears.
+- **Update bar reachable from Home:** Up from Home's first row, and from the profile icon, goes to Download when the bar is showing (regression from noble.27). S. **PASSED 25 Dec** (Up from Home lands on Download).
 - **CloudStream extensions turned off** (Nabil confirmed 23 Dec he doesn't use them): extension settings hidden, no extension loaded. See [the security audit](studio/SECURITY-AUDIT-2026-12-08.md). S.
 - **Dead source on resume:** when the chosen source fails to start, the next one is tried or the source list opens. S-M. Not tested (hard to reproduce); Nabil 23 Dec 03:59: assume fine for now, watch for it.
 - **Full-screen live TV:** no black strip down the right edge, and the profile picture no longer shows over the video (Nabil's photo, 23 Dec). S each. **PASSED on the TV 23 Dec 03:47.**
@@ -30,10 +30,12 @@ Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
 - **From official Nuvio:** blocked-stream retry with a fallback user-agent, pause honoured while buffering, skip button stays when animations are off, play without sound when audio copy protection fails.
 
 ## Next fix (nothing starts until Nabil says yes)
-- **From the start: Left/Right skip doesn't work in Live's own player** (Nabil 25 Dec 08:02). A step back: forward skip worked in the old full player. Diagnosis only, no fix approved.
-  - Confirmed in code: the presses reach the full-screen handler (the strip uses the same one and works); with a recording playing, Left/Right call the Live player's seekTo. The old full player reads .ts with a wider timestamp search (1,500 packets vs the default 600), which is how it finds a recording's length, and uses its own network setup; Live's player uses plain defaults. Seeking a .ts needs the length; without it the player treats it as not seekable, and the code doesn't check for that.
-  - Guess, not proven: Live's player can't find the recording's length, so the skip is ignored or jumps to the start. TV check: start from the beginning, watch 3+ minutes, press Left. A jump to the start means "not seekable". Does the what's-on banner flash on Left/Right? If so, the presses arrive.
-  - Fix options (each needs Nabil's yes; Live TV thread suggests both in one build): (1) give Live's player the old player's .ts settings, S; (2) fallback when the player can't seek: reopen the recording from a later/earlier start via the addon's /restart route; the provider's catch-up only takes whole minutes, so each skip there is 1 minute, S-M.
+- **From the start: keys dead, and a frozen recording never recovers** (Nabil 25 Dec 08:02). M. Not approved.
+  - Keys, reproduced in the preview test (commit e1215e6, shot 87c): after Hold OK > From the start, Up doesn't open the strip. (The earlier note that the presses reach the full-screen view was wrong.)
+  - Cause (strong guess): the menu closes while its button has focus; the Live page's "focus enters here" rule then sends focus to the channel's row in the hidden guide a frame or two after full screen took it. Left/Right/Up move around the invisible guide; Back works because it's handled apart from focus. Live channels aren't affected (OK there doesn't go through the menu).
+  - Freeze (confirmed in code): Live's freeze watchdog is off for recordings, so a provider stall stays frozen for good; with the keys dead, the only way out was leaving Live TV. Why the recording stalled at about 3 minutes is unknown.
+  - Skipping: can't be tested until the keys work. Live's player also lacks the old player's .ts settings, likely needed to work out a recording's length before it can skip (guess).
+  - One fix: (1) full screen keeps focus when entered from the menu; (2) the old player's .ts settings; (3) a watchdog for recordings that reopens at the same point via the addon's /restart route; (4) skips fall back to reopening 1 minute earlier/later when the player can't skip. Prove it with the same preview step before any build.
 
 ## Later
 **Mum**
