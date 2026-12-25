@@ -8,7 +8,6 @@ Latest release: **noble.38** (25 Dec 2026, includes 169faf7). TV test 25 Dec 15:
 ## Waiting on Nabil
 1. **Say "ready to build"** and confirm the next build list (under "Next fix"): rewind/pause/back to live with the Audio picker; channel strip guide fix; profile sync fault; profile copy gap.
 2. Fire Stick speed: feedback from his brother.
-3. **Mosaic independent of Echo:** check that the six Actions secret names are listed in the repo settings; decide on renaming the repo to mosaic-tv.
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
 
@@ -63,10 +62,10 @@ Next build list. Not started: Nabil will say "ready to build" and confirm the wh
   - A draft of a-c fixed all the replayed cases; it is not in the repo. Replay files: /mnt/project-files/profile-sync-fault/ (project files).
 - **Copying a profile leaves out home row order, hidden rows and renamed rows** (copyProfileSetup; stored separately in HomeCatalogSettingsSyncService). Confirmed in code. The app can only fix its own copy; the Copy settings button on Nuvio's website isn't ours. Separate from the item above. S-M, nice-to-have. Not approved.
 
-**Make Mosaic independent of Nuvio Echo** (Nabil 25 Dec 17:24: Mosaic should stand apart from Echo on GitHub; thread "Make Mosaic independent of Nuvio Echo"). Items 1-3 DONE 25 Dec; rename and in-app wording NOT approved.
+**Make Mosaic independent of Nuvio Echo** (Nabil 25 Dec 17:24: Mosaic should stand apart from Echo on GitHub; thread "Make Mosaic independent of Nuvio Echo"). Items 1-4 DONE 25 Dec; in-app wording (item 5) NOT approved. Nothing about leaving Echo waits on Nabil.
 1-3. **DONE 25 Dec:** new README (PR 13), repo description and topics, practice detach, and the real detach (Nabil pressed it; checked 18:27: no longer a fork; all 36 releases, branches, build history and pull requests intact; last release run still 38).
-4. Rename the repo (suggested: mosaic-tv). Waits on Nabil's decision; NOT approved. Old links redirect; never reuse the old name. S, nice-to-have.
-5. NOT approved. Next app build: remove leftover Echo/Nuvio wording (update message, Licenses page, help text, avatar pack); add Mosaic's source link and the Echo and Nuvio credit to the Licenses page (GPL credit stays); point the update check at the new name if renamed. S.
+4. **DONE 25 Dec:** repo renamed to GhostOfNoble/mosaic-tv (updates and downloads work through both addresses, checked 19:10); Actions secrets all confirmed present. Never create a repo with the old name nuvio-echo-noble.
+5. NOT approved. Next app build: remove leftover Echo/Nuvio wording (update message, Licenses page, help text, avatar pack); add Mosaic's source link and the Echo and Nuvio credit to the Licenses page (GPL credit stays); point the update check at mosaic-tv. S.
 6. Build number offset: looks unneeded. Confirm the next release build is 39.
 
 ## Later
