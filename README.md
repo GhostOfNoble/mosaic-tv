@@ -8,9 +8,9 @@
     Bring your own addons. Mosaic turns them into one library, made for a TV remote.
   </p>
 
-  <a href="https://github.com/GhostOfNoble/nuvio-echo-noble/releases/latest/download/Noble-armeabi-v7a.apk"><b>Download Mosaic</b></a>
+  <a href="https://github.com/GhostOfNoble/mosaic-tv/releases/latest/download/Noble-armeabi-v7a.apk"><b>Download Mosaic</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/GhostOfNoble/nuvio-echo-noble/releases/latest">Latest release</a>
+  <a href="https://github.com/GhostOfNoble/mosaic-tv/releases/latest">Latest release</a>
 
 </div>
 
@@ -20,8 +20,8 @@
 
 | Your device | File |
 | --- | --- |
-| Fire TV Stick (Fire OS), Google TV and most Android TV boxes | [Noble-armeabi-v7a.apk](https://github.com/GhostOfNoble/nuvio-echo-noble/releases/latest/download/Noble-armeabi-v7a.apk) |
-| If that one doesn't install | [Noble-universal.apk](https://github.com/GhostOfNoble/nuvio-echo-noble/releases/latest/download/Noble-universal.apk) (bigger, works on more devices) |
+| Fire TV Stick (Fire OS), Google TV and most Android TV boxes | [Noble-armeabi-v7a.apk](https://github.com/GhostOfNoble/mosaic-tv/releases/latest/download/Noble-armeabi-v7a.apk) |
+| If that one doesn't install | [Noble-universal.apk](https://github.com/GhostOfNoble/mosaic-tv/releases/latest/download/Noble-universal.apk) (bigger, works on more devices) |
 
 Open the file on your TV with the Downloader app or a file manager, and allow the install when asked. New versions install over the old one and keep your settings. Mosaic can also update itself: **Settings → About → Check for updates**.
 
@@ -61,7 +61,6 @@ Each person can have a profile. Simple mode gives a profile bigger tiles and no 
 ## Good to know
 - Mosaic has no films, shows or channels of its own. What you can watch depends on the addons you add.
 - You can sign in with a Nuvio account to bring your library, addons and profiles.
-- Some rows and artwork need a free TMDB key. Add yours in **Settings → Integrations → API keys**.
 - While a "set up on your phone" page is open on the TV, anyone on the same network can reach it. Close it when you're done.
 
 ## Build from source
@@ -69,8 +68,8 @@ Each person can have a profile. Simple mode gives a profile bigger tiles and no 
 You need JDK 17 and the Android SDK, with NDK 29.0.14206865 and CMake 3.22.1.
 
 ```bash
-git clone https://github.com/GhostOfNoble/nuvio-echo-noble.git
-cd nuvio-echo-noble
+git clone https://github.com/GhostOfNoble/mosaic-tv.git
+cd mosaic-tv
 CI_USE_DEBUG_SIGNING=true ./gradlew :app:assembleFullRelease
 ```
 
