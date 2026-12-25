@@ -6,7 +6,7 @@ Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The deta
 Latest release: **noble.38** (25 Dec 2026, includes 169faf7). TV test 25 Dec 15:34: From the start fixes passed; Fire Stick speed waits on his brother's feedback.
 
 ## Waiting on Nabil
-1. **Say "ready to build"** and confirm the next build list (under "Next fix"): rewind/pause/back to live with the Audio picker; channel strip guide fix.
+1. **Say "ready to build"** and confirm the next build list (under "Next fix"): rewind/pause/back to live with the Audio picker; channel strip guide fix; profile sync fault; profile copy gap.
 2. Fire Stick speed: feedback from his brother.
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
@@ -53,6 +53,14 @@ Next build list. Not started: Nabil will say "ready to build" and confirm the wh
 - **Audio track picker reachable from Live full screen** (25 Dec). Now the "Audio" item in the strip's top row (above). Today the only way in is the Menu key to the full player, and it's not known whether his Google TV Streamer remote has one. Size comes with the item above.
 
 - **Channel strip: channels further right show no programme or progress bar, and the strip shrinks** (Nabil 25 Dec 15:45; on the next build list, not started). Cause confirmed in code: the guide only loads for rows visible in the Live screen's guide (loadGuideFor runs from that list's scroll); the strip never asks for its own channels, so tiles beyond those rows have no guide (not the EPG). Each tile draws its progress bar only when there's a programme, so the strip loses height. Fix: the strip loads the guide for the tiles it shows, and each tile always keeps the bar's space. S.
+- **Opening a profile can overwrite its synced settings and skip its collections** (Nabil, 25 Dec; seen on the Fire TV Stick 4K Plus). M overall, must-have. Not approved. Reproduced off the TV with the app's real sync code and a fake account; existing profiles are affected too. Cause: a profile picked while the start-up sync is still running never gets its own sync (StartupSyncService drops the follow-up), and 1.5 s after the switch the TV uploads whatever settings it holds (ProfileSettingsSyncService).
+  - a. Always run the follow-up sync for the picked profile. S, must-have.
+  - b. Don't upload a profile's settings until its own download has succeeded this session; a switch alone doesn't count as a change. S, must-have.
+  - c. Retry when the settings or collections download fails (today it counts as done). S, must-have.
+  - d. The experience mode screen waits for the download, with a timeout for offline. S, must-have (Mum can't read that screen).
+  - e. A collections download that finishes after a switch must not save into the new profile. S, nice-to-have. Seen in code, not reproduced.
+  - A draft of a-c fixed all the replayed cases; it is not in the repo. Replay files: /mnt/project-files/profile-sync-fault/ (project files).
+- **Copying a profile leaves out home row order, hidden rows and renamed rows** (copyProfileSetup; stored separately in HomeCatalogSettingsSyncService). Confirmed in code. The app can only fix its own copy; the Copy settings button on Nuvio's website isn't ours. Separate from the item above. S-M, nice-to-have. Not approved.
 
 ## Later
 **Mum**
