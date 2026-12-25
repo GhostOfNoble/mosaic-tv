@@ -47,7 +47,7 @@ Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
   - Confirmed from the addon: its /restart route plays any start time within the channel's archive (provider's tv_archive days), to the whole minute. 2 days for Sky Sports, TNT and UK channels (checked 1 Dec).
   - Likely: his recordings can't be skipped inside the player (each skip reloads), so the scrubber jumps to the whole minute.
   - Guesses: how close to live a recording gets (likely a few minutes behind). Pause on channels with no recordings: short pauses carry on, long ones rejoin live.
-- **Sound track picker reachable from Live full screen** (25 Dec). Part of the Options menu above. Today the only way in is the Menu key to the full player, and it's not known whether his Google TV Streamer remote has one. S.
+- **Sound track picker reachable from Live full screen** (25 Dec). Part of the Options menu above. Today the only way in is the Menu key to the full player, and it's not known whether his Google TV Streamer remote has one. Size comes with the item above.
 
 ## Later
 **Mum**
