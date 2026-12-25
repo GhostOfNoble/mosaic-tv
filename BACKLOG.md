@@ -3,10 +3,10 @@
 The only list of what's planned, done and parked for Mosaic. It lives on the `main` branch and the Backlog thread looks after it.
 Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The detail behind older items is in [studio/BACKLOG-HISTORY.md](studio/BACKLOG-HISTORY.md).
 
-Latest release: **noble.35** (23 Dec 2026). TV test 23-25 Dec: everything tested passed; two items not seen yet (see below).
+Latest release: **noble.36** (25 Dec 2026). TV test 25 Dec 08:02: all passed except skipping in a programme started from the beginning (see Next fix).
 
 ## Waiting on Nabil
-1. **Check the real-app screenshots** of the Live TV redesign. The next build (see "In the next build") starts after that.
+1. **Say yes (or not) to the fix for skipping in From the start** (under "Next fix").
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
 
@@ -21,16 +21,19 @@ Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's 
 - **From official Nuvio** (Nabil's yes, 23 Dec): TrueHD crash fixed on the Fire Stick (ceb66b369), steadier seeking (23cca335e), outro times past the end ignored (7154bd05f), bad auto-play filter no longer crashes (b7c9c8b84), profile switch race (c985ced69).
 - **Design pieces approved 23 Dec:** readable Settings (bigger descriptions, labels at least 12 sp, shorter Mum mode texts, one-line add-on info); Mosaic letter profile pictures; gold Watchlist bookmark on Home posters; gold stars on big calendar days. **PASSED 25 Dec.**
 
-## In the next build (approved 25 Dec: "make the change" 03:20, "Include them all" 03:21)
-Code-complete on branch `claude/project-thread-gtdqfg` (9e3acf0 and the next commit); screenshots run passed. **The build waits on Nabil checking the real-app screenshots.** Design detail for the Live TV items is in the history file and the mocks in /mnt/project-files/noble-mosaic-reskin/live-overlay-dec25/.
-- **Live TV redesign:** category pills above the guide, big preview with now-playing panel, real logos in the guide, channel strip in full screen; Up/Down no longer change channel.
-- **From the start plays in Live's own player:** Left/Right skip back and forward, and Back doesn't reload the stream.
+## In noble.36 (released 25 Dec 04:29; TV test 25 Dec 08:02)
+Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
+- **Live TV redesign:** category pills above the guide, big preview with now-playing panel, real logos in the guide, channel strip in full screen; Up/Down no longer change channel. **PASSED** (logos, channel strip).
+- **From the start plays in Live's own player:** Back doesn't reload the stream **PASSED**. Left/Right skip **FAILED** (does nothing; see Next fix).
 - **Live channel stops mid-watch:** backup feeds are tried; the message now reads "This channel stopped. OK tries again."
-- **Settings > Profiles > Avatars:** Back returns to Profiles.
+- **Settings > Profiles > Avatars:** Back returns to Profiles. **PASSED.**
 - **From official Nuvio:** blocked-stream retry with a fallback user-agent, pause honoured while buffering, skip button stays when animations are off, play without sound when audio copy protection fails.
 
 ## Next fix (nothing starts until Nabil says yes)
-- Nothing waiting.
+- **From the start: Left/Right skip doesn't work in Live's own player** (Nabil 25 Dec 08:02). A step back: forward skip worked in the old full player. Diagnosis only, no fix approved.
+  - Confirmed in code: the presses reach the full-screen handler (the strip uses the same one and works); with a recording playing, Left/Right call the Live player's seekTo. The old full player reads .ts with a wider timestamp search (1,500 packets vs the default 600), which is how it finds a recording's length, and uses its own network setup; Live's player uses plain defaults. Seeking a .ts needs the length; without it the player treats it as not seekable, and the code doesn't check for that.
+  - Guess, not proven: Live's player can't find the recording's length, so the skip is ignored or jumps to the start. TV check: start from the beginning, watch 3+ minutes, press Left. A jump to the start means "not seekable". Does the what's-on banner flash on Left/Right? If so, the presses arrive.
+  - Fix options (each needs Nabil's yes; Live TV thread suggests both in one build): (1) give Live's player the old player's .ts settings, S; (2) fallback when the player can't seek: reopen the recording from a later/earlier start via the addon's /restart route; the provider's catch-up only takes whole minutes, so each skip there is 1 minute, S-M.
 
 ## Later
 **Mum**
