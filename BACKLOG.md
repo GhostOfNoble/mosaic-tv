@@ -6,7 +6,7 @@ Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The deta
 Latest release: **noble.38** (25 Dec 2026, includes 169faf7). TV test 25 Dec 15:34: From the start fixes passed; Fire Stick speed waits on his brother's feedback.
 
 ## Waiting on Nabil
-1. **Say "ready to build"** and confirm the next build list (under "Next fix"): rewind/pause/back to live with the Audio picker.
+1. **Say "ready to build"** and confirm the next build list (under "Next fix"): rewind/pause/back to live with the Audio picker; channel strip guide fix.
 2. Fire Stick speed: feedback from his brother.
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
@@ -51,6 +51,8 @@ Next build list. Not started: Nabil will say "ready to build" and confirm the wh
   - Likely: his recordings can't be skipped inside the player (each skip reloads), so the scrubber jumps to the whole minute.
   - Guesses: how close to live a recording gets (likely a few minutes behind). Pause on channels with no recordings: short pauses carry on, long ones rejoin live.
 - **Audio track picker reachable from Live full screen** (25 Dec). Now the "Audio" item in the strip's top row (above). Today the only way in is the Menu key to the full player, and it's not known whether his Google TV Streamer remote has one. Size comes with the item above.
+
+- **Channel strip: channels further right show no programme or progress bar, and the strip shrinks** (Nabil 25 Dec 15:45; on the next build list, not started). Cause confirmed in code: the guide only loads for rows visible in the Live screen's guide (loadGuideFor runs from that list's scroll); the strip never asks for its own channels, so tiles beyond those rows have no guide (not the EPG). Each tile draws its progress bar only when there's a programme, so the strip loses height. Fix: the strip loads the guide for the tiles it shows, and each tile always keeps the bar's space. S.
 
 ## Later
 **Mum**
