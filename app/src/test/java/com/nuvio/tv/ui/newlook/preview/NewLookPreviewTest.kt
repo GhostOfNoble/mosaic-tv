@@ -870,7 +870,8 @@ class NewLookPreviewTest {
                 viewModel = viewModel,
                 onWatch = {},
                 onWatchRecording = { _, _, _ -> },
-                previewAudio = listOf("English", "Arabic")
+                previewAudio = listOf("English", "Arabic"),
+                previewHoldStreams = true
             )
         }
         settle(2500)
@@ -935,13 +936,20 @@ class NewLookPreviewTest {
         repeat(9) { key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 250) }
         settle(1500)
         shot("88c-live-strip-scrolled-right")
-        // Back closes the strip; OK pauses (the timeline stays up while it's paused); OK again plays on.
+        // Back closes the strip. Sky Sports Main Event, 10 minutes behind live (as if picked on the timeline; the
+        // channels don't play in the preview). OK pauses (the timeline stays up while it's paused); OK plays on.
         composeKey(KeyEvent.KEYCODE_BACK, settleMs = 1000)
+        rule.runOnUiThread {
+            val mainEvent = viewModel.uiState.value.channels.first { it.id == channelId("lc_sky", 1) }
+            val on = com.nuvio.tv.core.live.LiveGuide.nowAndNext(mainEvent.id).first!!
+            viewModel.watchFrom(mainEvent, on, System.currentTimeMillis() / 1000 - on.start - 600)
+        }
+        settle(1500)
         key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 1200)
         shot("88d-live-paused")
         key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 1200)
-        // Right, tapped: the marker moves (faster the more you tap) and nothing loads yet.
-        repeat(10) { key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 80) }
+        // Left, tapped: the marker moves back (faster the more you tap) and nothing loads yet.
+        repeat(6) { key(KeyEvent.KEYCODE_DPAD_LEFT, settleMs = 80) }
         settle(200)
         shot("88e-live-timeline-marker")
         // A second after the last tap it plays from there; then Right held: straight to LIVE.

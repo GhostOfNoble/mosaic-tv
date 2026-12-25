@@ -131,7 +131,9 @@ fun LiveScreen(
     /** For the layout previews (tests): open full screen with the channel strip showing. */
     previewStripOpen: Boolean = false,
     /** For the layout previews (tests): the sound tracks the strip's Audio list shows (there's no real stream). */
-    previewAudio: List<String>? = null
+    previewAudio: List<String>? = null,
+    /** For the layout previews (tests): links aren't opened (there's no network), so what plays stays "playing". */
+    previewHoldStreams: Boolean = false
 ) {
     val state by viewModel.uiState.collectAsState()
     // Noble fork: guides arrive one channel at a time; redraw the grid at most every 300 ms, not for each one (each
@@ -219,7 +221,10 @@ fun LiveScreen(
     }
 
     // Noble fork: full screen is the preview zoomed out to fill the screen (no second tune-in), and back on Back.
-    val live = rememberLivePlayer(state.preview, onError = viewModel::onPreviewError, onReopenRecording = viewModel::reopenRecording)
+    val live = rememberLivePlayer(
+        state.preview, onError = viewModel::onPreviewError, onReopenRecording = viewModel::reopenRecording,
+        holdStreams = previewHoldStreams
+    )
 
     var fullScreen by remember { mutableStateOf(previewStripOpen) }
     val zoom = remember { androidx.compose.animation.core.Animatable(if (previewStripOpen) 1f else 0f) }
@@ -1594,7 +1599,9 @@ internal class LivePlayer(val player: ExoPlayer, val dataSource: DefaultHttpData
 internal fun rememberLivePlayer(
     preview: LivePreview,
     onError: (wasPlaying: Boolean) -> Unit,
-    onReopenRecording: (atSec: Long) -> Unit = {}
+    onReopenRecording: (atSec: Long) -> Unit = {},
+    /** For the layout previews (tests) only: links aren't opened. */
+    holdStreams: Boolean = false
 ): LivePlayer {
     val context = LocalContext.current
     val latestOnError = androidx.compose.runtime.rememberUpdatedState(onError)
@@ -1708,6 +1715,8 @@ internal fun rememberLivePlayer(
         if (playing == null) {
             player.stop()
             player.clearMediaItems()
+        } else if (holdStreams) {
+            live.buffering = false
         } else {
             playedThisLink[0] = false
             if (playing.recording == null) recordingRetries[0] = 0
