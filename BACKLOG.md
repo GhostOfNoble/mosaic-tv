@@ -3,10 +3,11 @@
 The only list of what's planned, done and parked for Mosaic. It lives on the `main` branch and the Backlog thread looks after it.
 Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The detail behind older items is in [studio/BACKLOG-HISTORY.md](studio/BACKLOG-HISTORY.md).
 
-Latest release: **noble.36** (25 Dec 2026). TV test 25 Dec 08:02: all passed except skipping in a programme started from the beginning (see Next fix).
+Latest release: **noble.38** (25 Dec 2026, includes 169faf7). TV test 25 Dec 15:34: From the start fixes passed; Fire Stick speed waits on his brother's feedback.
 
 ## Waiting on Nabil
-1. Nothing right now. The next build is approved (25 Dec 08:32) and with Deployment and Testing; he'll test it on the TV when it's out.
+1. **Say yes (or not) to the two Live TV items under "Next fix"** (rewind/pause/back to live; sound track picker).
+2. Fire Stick speed: feedback from his brother.
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
 
@@ -29,18 +30,24 @@ Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
 - **Settings > Profiles > Avatars:** Back returns to Profiles. **PASSED.**
 - **From official Nuvio:** blocked-stream retry with a fallback user-agent, pause honoured while buffering, skip button stays when animations are off, play without sound when audio copy protection fails.
 
-## In the next build (approved 25 Dec 08:32; code done, commit 169faf7, handed to Deployment and Testing)
-- **From the start: keys dead, and a frozen recording never recovers** (Nabil 25 Dec 08:02). M. All four parts below.
+## In noble.38 (approved 25 Dec 08:32, commit 169faf7; TV test 25 Dec 15:34)
+- **From the start: keys dead, and a frozen recording never recovers** (Nabil 25 Dec 08:02). M. All four parts below. **PASSED 25 Dec 15:34**: the remote works after From the start, skipping works, a freeze recovers.
   - Keys, reproduced in the preview test (commit e1215e6, shot 87c): after Hold OK > From the start, Up doesn't open the strip. (The earlier note that the presses reach the full-screen view was wrong.)
   - Cause (strong guess): the menu closes while its button has focus; the Live page's "focus enters here" rule then sends focus to the channel's row in the hidden guide a frame or two after full screen took it. Left/Right/Up move around the invisible guide; Back works because it's handled apart from focus. Live channels aren't affected (OK there doesn't go through the menu).
   - Freeze (confirmed in code): Live's freeze watchdog is off for recordings, so a provider stall stays frozen for good; with the keys dead, the only way out was leaving Live TV. Why the recording stalled at about 3 minutes is unknown.
   - Skipping: can't be tested until the keys work. Live's player also lacks the old player's .ts settings, likely needed to work out a recording's length before it can skip (guess).
   - One fix: (1) full screen keeps focus when entered from the menu; (2) the old player's .ts settings; (3) a watchdog for recordings that reopens at the same point via the addon's /restart route; (4) skips fall back to reopening 1 minute earlier/later when the player can't skip. Prove it with the same preview step before any build.
-- **Speed profile covering the Live screen, for the Fire Stick.** Done with hand-written profile rules (no long GitHub run needed). S.
-- **Remember the audio track per channel.** S.
+- **Speed profile covering the Live screen, for the Fire Stick.** Done with hand-written profile rules (no long GitHub run needed). S. Waits on his brother's Fire Stick feedback.
+- **Remember the audio track per channel.** S. Not testable yet: no way to pick a track from Live full screen (see Next fix).
 
 ## Next fix (nothing starts until Nabil says yes)
-- Nothing waiting.
+- **Rewind, pause and go back to live on channels that keep recordings** (Nabil 25 Dec 15:34). L, must-have for him. Not approved.
+  - A scrubber: Left/Right move a marker and nothing loads until OK (one reload there); holding moves faster; Right to the end reaches LIVE, and OK there goes back to live. OK pauses. Hold OK in full screen opens Options: Sound track, Back to live, Watch from the start, Favourites. Up still opens the strip, Down still does nothing, Back closes one step at a time.
+  - Previews: /mnt/project-files/noble-mosaic-reskin/live-rewind-dec25/ (project files, not in the repo).
+  - Confirmed from the addon: its /restart route plays any start time within the channel's archive (provider's tv_archive days), to the whole minute. 2 days for Sky Sports, TNT and UK channels (checked 1 Dec).
+  - Likely: his recordings can't be skipped inside the player (each skip reloads), so the scrubber jumps to the whole minute.
+  - Guesses: how close to live a recording gets (likely a few minutes behind). Pause on channels with no recordings: short pauses carry on, long ones rejoin live.
+- **Sound track picker reachable from Live full screen** (25 Dec). Part of the Options menu above. Today the only way in is the Menu key to the full player, and it's not known whether his Google TV Streamer remote has one. S.
 
 ## Later
 **Mum**
