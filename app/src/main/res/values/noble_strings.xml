@@ -56,6 +56,10 @@
     <string name="noble_live_later">Later</string>
     <string name="noble_live_ok_to_preview">OK to play it in the preview, OK again for full screen</string>
     <string name="noble_live_preview_ok_full">Full screen</string>
+    <string name="noble_live_hint_options">Options</string>
+    <string name="noble_live_watching_now">Watching now</string>
+    <string name="noble_live_watching_tag">WATCHING</string>
+    <string name="noble_restart_available">Can start from the beginning (started %1$d min ago)</string>
     <string name="noble_trending">Trending</string>
     <string name="noble_trending_today">Today</string>
     <string name="noble_trending_week">This week</string>
@@ -65,6 +69,7 @@
     <string name="noble_live_reminder_on">Reminder set. OK to cancel it</string>
     <string name="noble_live_back_to_now">Back: now</string>
     <string name="noble_live_tuning">Tuning in…</string>
+    <string name="noble_live_stopped">This channel stopped. OK tries again.</string>
     <string name="noble_live_preview_failed">This channel didn\'t start. OK tries it full screen.</string>
     <string name="noble_live_no_channels">No channels in this group.</string>
     <string name="noble_live_no_addon">No live TV addon is installed.</string>

@@ -1,0 +1,15 @@
+import { createMosaicDetails } from "../ui/mosaic/mosaicDetails.js";
+import { MetaDetailsScreen } from "../ui/screens/detail/metaDetailsScreen.js";
+
+const registry =
+  typeof globalThis !== "undefined" && globalThis.NuvioRouteChunks
+    ? globalThis.NuvioRouteChunks
+    : null;
+
+if (!registry || typeof registry.register !== "function") {
+  throw new Error("Nuvio route chunk runtime is not available");
+}
+
+registry.register("detail", {
+  MetaDetailsScreen: { ...MetaDetailsScreen, ...createMosaicDetails(MetaDetailsScreen) }
+});

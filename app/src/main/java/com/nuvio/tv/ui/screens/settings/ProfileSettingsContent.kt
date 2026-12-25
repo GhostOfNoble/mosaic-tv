@@ -29,9 +29,26 @@ internal fun ProfileSettingsContent(
     var showingAvatars by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = showingAvatars) { showingAvatars = false }
 
+    // Noble fork: back from Avatars, focus returns to the Avatars row (it had gone nowhere, so Back next went Home).
+    val avatarsRowFocus = androidx.compose.runtime.remember { FocusRequester() }
+    var returnFocusToAvatars by androidx.compose.runtime.remember { mutableStateOf(false) }
     if (showingAvatars) {
-        AvatarSettingsContent(onBack = { showingAvatars = false })
+        AvatarSettingsContent(onBack = {
+            showingAvatars = false
+            returnFocusToAvatars = true
+        })
         return
+    }
+    androidx.compose.runtime.LaunchedEffect(returnFocusToAvatars) {
+        if (!returnFocusToAvatars) return@LaunchedEffect
+        repeat(30) {
+            androidx.compose.runtime.withFrameNanos { }
+            if (runCatching { avatarsRowFocus.requestFocus() }.getOrDefault(false)) {
+                returnFocusToAvatars = false
+                return@LaunchedEffect
+            }
+        }
+        returnFocusToAvatars = false
     }
 
     Column(
@@ -47,11 +64,11 @@ internal fun ProfileSettingsContent(
                 title = stringResource(R.string.profile_avatars),
                 subtitle = stringResource(R.string.profile_avatars_subtitle),
                 onClick = { showingAvatars = true },
-                modifier = if (initialFocusRequester != null) {
+                modifier = (if (initialFocusRequester != null) {
                     Modifier.focusRequester(initialFocusRequester)
                 } else {
                     Modifier
-                }
+                }).focusRequester(avatarsRowFocus)
             )
             SettingsActionRow(
                 title = stringResource(R.string.profile_manage_button),

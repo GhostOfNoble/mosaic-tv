@@ -50,8 +50,17 @@ data class LiveGroup(
 sealed interface LivePreview {
     data object Idle : LivePreview
     data class Tuning(val channel: LiveChannel) : LivePreview
-    data class Playing(val channel: LiveChannel, val url: String, val headers: Map<String, String>) : LivePreview
-    data class Failed(val channel: LiveChannel) : LivePreview
+    data class Playing(
+        val channel: LiveChannel,
+        val url: String,
+        val headers: Map<String, String>,
+        /** Noble fork (backup feeds): the channel's other links, tried in turn when this one fails. */
+        val backups: List<Pair<String, Map<String, String>>> = emptyList(),
+        /** Noble fork: a programme started from the beginning (the provider's recording), played in the same player. */
+        val recording: com.nuvio.tv.core.live.Programme? = null
+    ) : LivePreview
+    /** [stopped]: it had been playing (the channel dropped), rather than never starting. */
+    data class Failed(val channel: LiveChannel, val stopped: Boolean = false) : LivePreview
 }
 
 data class LiveUiState(
@@ -381,11 +390,11 @@ class LiveViewModel @Inject constructor(
         previewJob = viewModelScope.launch {
             if (delayMs > 0) delay(delayMs)
             _uiState.update { it.copy(preview = LivePreview.Tuning(channel)) }
-            val resolved = resolve(channel)
+            val links = resolve(channel)
             _uiState.update {
                 it.copy(
-                    preview = if (resolved != null) {
-                        LivePreview.Playing(channel, resolved.first, resolved.second)
+                    preview = if (links.isNotEmpty()) {
+                        LivePreview.Playing(channel, links[0].first, links[0].second, backups = links.drop(1))
                     } else {
                         LivePreview.Failed(channel)
                     }
@@ -394,9 +403,30 @@ class LiveViewModel @Inject constructor(
         }
     }
 
-    fun onPreviewError() {
+    /**
+     * The player gave up on the link (an error, or the freeze watchdog's reconnects ran out). Noble fork (23 Dec,
+     * "channel stops and won't restart"): the channel's backup links are tried in turn before it shows as failed.
+     */
+    fun onPreviewError(wasPlaying: Boolean = false) {
         val current = _uiState.value.preview as? LivePreview.Playing ?: return
-        _uiState.update { it.copy(preview = LivePreview.Failed(current.channel)) }
+        val next = current.backups.firstOrNull()
+        if (next != null && current.recording == null) {
+            android.util.Log.w("NobleLive", "Live link failed: trying backup feed (${current.backups.size} left)")
+            _uiState.update {
+                it.copy(preview = current.copy(url = next.first, headers = next.second, backups = current.backups.drop(1)))
+            }
+            return
+        }
+        _uiState.update { it.copy(preview = LivePreview.Failed(current.channel, stopped = wasPlaying)) }
+    }
+
+    /** Noble fork: hold OK > From the start: the provider's recording plays here, in the same player as live. */
+    fun playRecording(channel: LiveChannel, programme: com.nuvio.tv.core.live.Programme, url: String) {
+        previewJob?.cancel()
+        LiveChannels.addRecent(channel)
+        _uiState.update {
+            it.copy(focused = channel, preview = LivePreview.Playing(channel, url, emptyMap(), recording = programme))
+        }
     }
 
     /** Going full screen: the preview lets go of the picture so the player has the decoder to itself. */
@@ -482,18 +512,18 @@ class LiveViewModel @Inject constructor(
         prefs.edit().putString(savedKey(groupKey), arr.toString()).apply()
     }
 
-    /** The channel's first playable link from its own addon. */
-    private suspend fun resolve(channel: LiveChannel): Pair<String, Map<String, String>>? {
+    /** The channel's playable links from its own addon, best first (the rest are its backup feeds). */
+    private suspend fun resolve(channel: LiveChannel): List<Pair<String, Map<String, String>>> {
         val addons = runCatching { addonRepository.getInstalledAddons().first() }.getOrDefault(emptyList())
         val addon = addons.firstOrNull { it.baseUrl == channel.addonBaseUrl }
             ?: addons.firstOrNull { it.isActive && LiveContent.isLiveAddonId(it.id) }
-            ?: return null
+            ?: return emptyList()
         val result = runCatching { streamRepository.getStreamsFromAddon(addon, channel.type, channel.id) }.getOrNull()
         val streams = (result as? NetworkResult.Success)?.data.orEmpty()
-        val stream = streams.firstOrNull { !it.getStreamUrl().isNullOrBlank() } ?: return null
-        val url = stream.getStreamUrl() ?: return null
-        val headers = stream.behaviorHints?.proxyHeaders?.request.orEmpty()
-        return url to headers
+        return streams.mapNotNull { stream ->
+            val url = stream.getStreamUrl()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            url to stream.behaviorHints?.proxyHeaders?.request.orEmpty()
+        }.distinctBy { it.first }
     }
 
     companion object {

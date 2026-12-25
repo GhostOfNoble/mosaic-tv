@@ -208,6 +208,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 )
             }
             resetLoadingOverlayForNewStream()
+            _uiState.update { it.copy(canPlayWithoutAudio = false) }
             if (startPaused) {
                 userPausedManually = true
                 shouldEnforceAutoplayOnFirstReady = false
@@ -1493,6 +1494,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                         if (isReleasingPlayer && error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) return
                         cancelFirstFrameWatchdog()
                         val detailedError = error.toDisplayMessage(context)
+                        val audioDrmFailure = error.isAudioDrmFailure() &&
+                            !isAudioDisabledForCurrentPlayback
                         cancelStableProgressReset()
 
                         if (Vc1VideoFormatHeuristics.isVc1PlaybackFailure(
@@ -1715,7 +1718,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         }
 
                         // ── Main Engine Failover ──
-                        if (maybeAutoSwitchInternalPlayerOnStartupError(detailedError = detailedError, allowEngineFailover = allowEngineFailover)) {
+                        if (!audioDrmFailure && maybeAutoSwitchInternalPlayerOnStartupError(detailedError = detailedError, allowEngineFailover = allowEngineFailover)) {
                             return
                         }
                         if (attemptAutoRetry(error, detailedError)) {
@@ -1763,7 +1766,12 @@ internal fun PlayerRuntimeController.initializePlayer(
                         val showFatalError = {
                             _uiState.update {
                                 it.copy(
-                                    error = detailedError,
+                                    error = if (audioDrmFailure) {
+                                        "$detailedError\n\n" + context.getString(R.string.player_audio_unavailable_hint)
+                                    } else {
+                                        detailedError
+                                    },
+                                    canPlayWithoutAudio = audioDrmFailure,
                                     showSwitchToMpvErrorAction = canSwitchToMpvOnFatal,
                                     showLoadingOverlay = false,
                                     showPauseOverlay = false,
@@ -2577,6 +2585,19 @@ private fun PlaybackException.isUnexpectedLoaderNullPointer(): Boolean {
     }
     return details.contains("unexpected nullpointerexception", ignoreCase = true) ||
             (details.contains("nullpointerexception", ignoreCase = true) && details.contains("matroskaextractor", ignoreCase = true))
+}
+
+private fun PlaybackException.isAudioDrmFailure(): Boolean {
+    val failingMime = (this as? androidx.media3.exoplayer.ExoPlaybackException)
+        ?.rendererFormat?.sampleMimeType
+    val details = buildString {
+        append(message ?: "")
+        append(' ')
+        append(cause?.message ?: "")
+        append(' ')
+        append(cause?.cause?.message ?: "")
+    }
+    return isAudioDrmFailure(errorCode, failingMime, details)
 }
 
 private fun PlaybackException.isAudioTrackFailure(): Boolean {

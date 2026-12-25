@@ -13,3 +13,5 @@ Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
 Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
 
 Used as the Mosaic theme's body font, under the Marcellus titles.
+
+Both fonts are also in `vega-app/assets/fonts/`, for the Vega OS version.

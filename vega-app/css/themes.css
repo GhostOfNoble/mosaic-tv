@@ -1,0 +1,35 @@
+/* Mosaic: page titles in the wordmark's carved capitals, cream, as in the Android app. */
+.settings-title,
+.calendar-title,
+.search-results-title,
+.library-page-title,
+.seeall-title,
+.folder-detail-title,
+.collections-title,
+.catalog-order-title,
+.addons-title,
+.auth-simple-title,
+.profile-title,
+.party-screen-title,
+.qr-title,
+.qr-card-title,
+.licenses-screen h1 {
+  color: #f4efe4;
+  font-family: "Marcellus", "Jost", serif;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Buttons fall back to Arial unless told otherwise. */
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+/* The sign-in panel is a fixed black in Nuvio. */
+.qr-card,
+.qr-server-menu {
+  border-color: var(--border-color);
+  background: var(--bg-elevated);
+}
