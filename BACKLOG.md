@@ -40,7 +40,9 @@ Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's 
   - Strip open: opens on the channels. Left/Right move between channels, OK switches, Up goes to the category row (Left/Right pick a category), Down returns to the channels, Down from the channels does nothing, Back closes the strip. No button-hint row.
   - Code facts: today Live's zoomed full screen (LiveScreen.kt LiveFullScreen) zaps on Up/Down; PlayerScreen's live branch zaps on Up/Down and opens the old list (LiveChannelOverlay) on Left. The reload fix (Next fix, "Back from Live's full player reloads") is to keep live and restarted programmes in Live's own zoomed player with the strip.
   - Unknown: whether Live's player can seek inside a restarted (timeshift) stream. Check before restart moves out of PlayerScreen.
-  - Mocks: /mnt/project-files/noble-mosaic-reskin/live-overlay-dec25/A-channel-strip-r2.png and live-tv-screen-r1.png (project files, not in the repo).
+  - Design concepts SIGNED OFF by Nabil 25 Dec 03:20 ("perfect"): live-tv-screen-r2.png and A-channel-strip-r3.png in /mnt/project-files/noble-mosaic-reskin/live-overlay-dec25/ (project files, not in the repo).
+  - Live screen redesign (same sign-off): categories become a pill row above the guide (left column gone); preview ~880 dp wide with the now-playing panel beside it; real logos in the guide; hint "Hold OK Options". Both screens: frosted white for the selected pill and logo tiles; gold only on the focused row or tile; progress bars and now line white.
+  - Still waits on "make the change", and Nabil must see screenshots rendered from the real code before the build.
 - Speed profile covering the Live screen, for the Fire Stick. S, must-have.
 - Channel number zapping; remember the audio track per channel; clean channel names; favourite channels row on Nabil's Home. S each, nice-to-have.
 - Live channels in Search. S-M, nice-to-have.
