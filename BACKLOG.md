@@ -6,7 +6,7 @@ Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The deta
 Latest release: **noble.36** (25 Dec 2026). TV test 25 Dec 08:02: all passed except skipping in a programme started from the beginning (see Next fix).
 
 ## Waiting on Nabil
-1. **Say yes (or not) to the From the start fix** (under "Next fix").
+1. Nothing right now. The next build is approved (25 Dec 08:32) and with Deployment and Testing; he'll test it on the TV when it's out.
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
 
@@ -29,13 +29,18 @@ Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
 - **Settings > Profiles > Avatars:** Back returns to Profiles. **PASSED.**
 - **From official Nuvio:** blocked-stream retry with a fallback user-agent, pause honoured while buffering, skip button stays when animations are off, play without sound when audio copy protection fails.
 
-## Next fix (nothing starts until Nabil says yes)
-- **From the start: keys dead, and a frozen recording never recovers** (Nabil 25 Dec 08:02). M. Not approved.
+## In the next build (approved 25 Dec 08:32; code done, commit 169faf7, handed to Deployment and Testing)
+- **From the start: keys dead, and a frozen recording never recovers** (Nabil 25 Dec 08:02). M. All four parts below.
   - Keys, reproduced in the preview test (commit e1215e6, shot 87c): after Hold OK > From the start, Up doesn't open the strip. (The earlier note that the presses reach the full-screen view was wrong.)
   - Cause (strong guess): the menu closes while its button has focus; the Live page's "focus enters here" rule then sends focus to the channel's row in the hidden guide a frame or two after full screen took it. Left/Right/Up move around the invisible guide; Back works because it's handled apart from focus. Live channels aren't affected (OK there doesn't go through the menu).
   - Freeze (confirmed in code): Live's freeze watchdog is off for recordings, so a provider stall stays frozen for good; with the keys dead, the only way out was leaving Live TV. Why the recording stalled at about 3 minutes is unknown.
   - Skipping: can't be tested until the keys work. Live's player also lacks the old player's .ts settings, likely needed to work out a recording's length before it can skip (guess).
   - One fix: (1) full screen keeps focus when entered from the menu; (2) the old player's .ts settings; (3) a watchdog for recordings that reopens at the same point via the addon's /restart route; (4) skips fall back to reopening 1 minute earlier/later when the player can't skip. Prove it with the same preview step before any build.
+- **Speed profile covering the Live screen, for the Fire Stick.** Done with hand-written profile rules (no long GitHub run needed). S.
+- **Remember the audio track per channel.** S.
+
+## Next fix (nothing starts until Nabil says yes)
+- Nothing waiting.
 
 ## Later
 **Mum**
@@ -46,8 +51,7 @@ Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
 - Better profile avatars. M, nice-to-have.
 
 **Live TV**
-- Speed profile covering the Live screen, for the Fire Stick. S, must-have.
-- Channel number zapping; remember the audio track per channel; clean channel names; favourite channels row on Nabil's Home. S each, nice-to-have.
+- Channel number zapping; clean channel names; favourite channels row on Nabil's Home. S each, nice-to-have.
 - Live channels in Search. S-M, nice-to-have.
 - Wrong guide on some channels (e.g. Sky Sports Arena showing "First Dates", 25 Dec): not the app. The guide shows whatever the addon returns for that stream id (<addon>/guide/<id>), so the provider's guide data is matched to the wrong channel. Checking further means looking at the addon, which needs Nabil's OK.
 - Check with Nabil: do the 4K channels (TNT, Sky Sports) still buffer full screen? Last reported 30 Nov.
