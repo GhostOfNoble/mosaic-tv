@@ -1076,10 +1076,11 @@ private fun LogoTile(channel: LiveChannel, modifier: Modifier, focused: Boolean 
             .border(if (focused) 2.dp else 1.dp, if (focused) Yellow else Color.White.copy(alpha = 0.18f), shape),
         contentAlignment = Alignment.Center
     ) {
-        var failed by remember(channel.logo) { mutableStateOf(channel.logo.isNullOrBlank()) }
+        val logoUrl = remember(channel.logo, channel.poster) { liveLogoUrl(channel) }
+        var failed by remember(logoUrl) { mutableStateOf(logoUrl == null) }
         if (!failed) {
             AsyncImage(
-                model = channel.logo,
+                model = logoUrl,
                 contentDescription = liveName(channel.name),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 onError = { failed = true },
@@ -1100,6 +1101,15 @@ private fun LogoTile(channel: LiveChannel, modifier: Modifier, focused: Boolean 
         }
     }
 }
+
+/**
+ * The channel's logo. Noble fork: our IPTV addon sends no logo field; its channel poster (/channel.svg) is a whole
+ * picture, and the same address as /channel-logo.svg is the bare logo (addon 1.16.0). Saved favourites and recents
+ * keep the poster too, so they get it as well.
+ */
+internal fun liveLogoUrl(channel: LiveChannel): String? =
+    channel.logo?.takeIf { it.isNotBlank() }
+        ?: channel.poster?.takeIf { "/channel.svg?" in it }?.replace("/channel.svg?", "/channel-logo.svg?")
 
 /** A remote key, drawn as a small outlined chip, and what it does. */
 @Composable

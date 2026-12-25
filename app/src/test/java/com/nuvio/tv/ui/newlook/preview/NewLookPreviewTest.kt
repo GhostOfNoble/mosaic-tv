@@ -902,6 +902,12 @@ class NewLookPreviewTest {
         }
         settle(1200)
         shot("85-live-hold-ok-menu")
+        // Back closes the menu; OK on the channel in the preview goes full screen; Up opens the channel strip there,
+        // on Sky Sports Premier League (with its guide: the programme's times and how far through).
+        key(KeyEvent.KEYCODE_BACK, settleMs = 700)
+        key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 1500)
+        key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 1500)
+        shot("86-live-channel-strip-with-guide")
     }
     @Test
     fun `iptv collection - match tiles, kick-off, stadium and live score`() {
@@ -2364,6 +2370,8 @@ class NewLookPreviewTest {
                 }
                 val contentFocus = remember { FocusRequester() }
                 val pageScroll = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                // As the app: a screen going full screen (Live) hides the menu.
+                val immersive = remember { androidx.compose.runtime.mutableStateOf(false) }
                 val chrome = remember {
                     NewLookChrome(
                         menuOnTop = menuOnTop,
@@ -2387,7 +2395,7 @@ class NewLookPreviewTest {
                         },
                         pageScroll = pageScroll,
                         backOpensMenuState = androidx.compose.runtime.mutableStateOf(false),
-                        immersiveState = androidx.compose.runtime.mutableStateOf(false)
+                        immersiveState = immersive
                     )
                 }
                 val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -2438,7 +2446,7 @@ class NewLookPreviewTest {
                             modifier = Modifier
                                 .align(Alignment.CenterStart)
                                 .width(SidebarColumn)
-                                .graphicsLayer { alpha = if (!hideMenu || pillFocused) 1f else 0f },
+                                .graphicsLayer { alpha = if (immersive.value) 0f else if (!hideMenu || pillFocused) 1f else 0f },
                             contentAlignment = Alignment.Center
                         ) {
                             GlassPill(
@@ -2771,7 +2779,7 @@ private object EspnArt {
     fun saveCrest(name: String, url: String) { get(url)?.let { save("team-$name", it) } }
 
     fun bitmap(url: String): Bitmap? {
-        if (!Regex("^https://[a-z0-9.]*espncdn\\.com/").containsMatchIn(url)) return null
+        if (!Regex("^https://([a-z0-9.]*espncdn\\.com/|raw\\.githubusercontent\\.com/tv-logo/)").containsMatchIn(url)) return null
         return bitmaps.getOrPut(url) {
             get(url)?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
         }
