@@ -35,7 +35,12 @@ Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's 
 - Better profile avatars. M, nice-to-have.
 
 **Live TV**
-- Skipping back inside a programme restarted from the beginning (25 Dec: forward works; going back opens the channel list instead). Decided by Nabil 25 Dec: in a restarted programme Left skips back, and the channel list moves to another key there (proposed: Down). Normal live TV keeps Left for the list. Not approved to build yet. M.
+- **Live TV full-screen controls** (Nabil decided 25 Dec, option A "channel strip"; design only, not approved to build). Replaces the earlier "Down opens the list in a restarted programme" idea. M-L overall.
+  - Strip closed: Up opens the strip; Down does nothing; Up/Down no longer change channel; Left/Right skip back/forward in a programme restarted from the beginning (nothing in normal live); Back returns to the Live TV screen with the same stream still playing (no reload).
+  - Strip open: opens on the channels. Left/Right move between channels, OK switches, Up goes to the category row (Left/Right pick a category), Down returns to the channels, Down from the channels does nothing, Back closes the strip. No button-hint row.
+  - Code facts: today Live's zoomed full screen (LiveScreen.kt LiveFullScreen) zaps on Up/Down; PlayerScreen's live branch zaps on Up/Down and opens the old list (LiveChannelOverlay) on Left. The reload fix (Next fix, "Back from Live's full player reloads") is to keep live and restarted programmes in Live's own zoomed player with the strip.
+  - Unknown: whether Live's player can seek inside a restarted (timeshift) stream. Check before restart moves out of PlayerScreen.
+  - Mocks: /mnt/project-files/noble-mosaic-reskin/live-overlay-dec25/A-channel-strip-r2.png and live-tv-screen-r1.png (project files, not in the repo).
 - Speed profile covering the Live screen, for the Fire Stick. S, must-have.
 - Channel number zapping; remember the audio track per channel; clean channel names; favourite channels row on Nabil's Home. S each, nice-to-have.
 - Live channels in Search. S-M, nice-to-have.
