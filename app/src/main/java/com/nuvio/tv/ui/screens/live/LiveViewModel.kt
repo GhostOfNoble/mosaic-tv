@@ -57,7 +57,9 @@ sealed interface LivePreview {
         /** Noble fork (backup feeds): the channel's other links, tried in turn when this one fails. */
         val backups: List<Pair<String, Map<String, String>>> = emptyList(),
         /** Noble fork: a programme started from the beginning (the provider's recording), played in the same player. */
-        val recording: com.nuvio.tv.core.live.Programme? = null
+        val recording: com.nuvio.tv.core.live.Programme? = null,
+        /** For a recording: how far into the programme this link starts, in seconds (it reopens part way). */
+        val recordingOffsetSec: Long = 0
     ) : LivePreview
     /** [stopped]: it had been playing (the channel dropped), rather than never starting. */
     data class Failed(val channel: LiveChannel, val stopped: Boolean = false) : LivePreview
@@ -427,6 +429,20 @@ class LiveViewModel @Inject constructor(
         _uiState.update {
             it.copy(focused = channel, preview = LivePreview.Playing(channel, url, emptyMap(), recording = programme))
         }
+    }
+
+    /**
+     * Noble fork (25 Dec): the recording again, from [atSec] into the programme: after it froze, or to skip where the
+     * provider's recording can't be skipped through (its catch-up starts on whole minutes).
+     */
+    fun reopenRecording(atSec: Long) {
+        val current = _uiState.value.preview as? LivePreview.Playing ?: return
+        val programme = current.recording ?: return
+        val length = programme.end - programme.start
+        val at = atSec.coerceIn(0L, (length - 60).coerceAtLeast(0L))
+        val url = com.nuvio.tv.core.live.LiveGuide.restartUrlAt(current.channel, programme.start + at, programme.end) ?: return
+        android.util.Log.i("NobleLive", "Recording reopened ${at / 60} min in")
+        _uiState.update { it.copy(preview = current.copy(url = url, recordingOffsetSec = at)) }
     }
 
     /** Going full screen: the preview lets go of the picture so the player has the decoder to itself. */

@@ -37785,3 +37785,13 @@ HSPLcom/nuvio/tv/ui/screens/calendar/**;->**(**)**
 Lcom/nuvio/tv/ui/screens/calendar/**;
 HSPLcom/nuvio/tv/core/calendar/**;->**(**)**
 Lcom/nuvio/tv/core/calendar/**;
+# Noble fork (25 Dec): Live TV, its channel lists and guide, and the player behind its preview, compiled ahead of
+# time so the Live screen opens and moves smoothly on the Fire Stick.
+HSPLcom/nuvio/tv/ui/screens/live/**;->**(**)**
+Lcom/nuvio/tv/ui/screens/live/**;
+HSPLcom/nuvio/tv/core/live/**;->**(**)**
+Lcom/nuvio/tv/core/live/**;
+HSPLandroidx/media3/exoplayer/**;->**(**)**
+Landroidx/media3/exoplayer/**;
+HSPLandroidx/media3/extractor/ts/**;->**(**)**
+Landroidx/media3/extractor/ts/**;

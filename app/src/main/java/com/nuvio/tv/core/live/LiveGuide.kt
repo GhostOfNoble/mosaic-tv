@@ -106,6 +106,16 @@ object LiveGuide {
         return "$base/restart/$sid/${programme.start}/$minutes.ts"
     }
 
+    /** As [restartUrl], from [fromSec] (epoch seconds) part way through, to [toSec]. */
+    fun restartUrlAt(channel: LiveChannel, fromSec: Long, toSec: Long): String? {
+        val sid = streamIdOf(channel.id) ?: return null
+        val base = (listOfNotNull(channel.addonBaseUrl) + LiveContent.liveAddonBaseUrls)
+            .map { it.trim().removeSuffix("/manifest.json").trimEnd('/') }
+            .firstOrNull { it.startsWith("http") } ?: return null
+        val minutes = ((toSec - fromSec + 59) / 60).coerceAtLeast(1)
+        return "$base/restart/$sid/$fromSec/$minutes.ts"
+    }
+
     /** For the layout previews (tests): mark a channel as kept by the provider for [days]. */
     fun seedRestartForPreview(channelId: String, days: Int) {
         restartDays[channelId] = days

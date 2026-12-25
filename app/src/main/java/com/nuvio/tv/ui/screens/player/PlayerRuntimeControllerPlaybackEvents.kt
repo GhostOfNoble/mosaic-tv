@@ -1325,6 +1325,14 @@ fun PlayerRuntimeController.onEvent(event: PlayerEvent) {
             )
             rememberAudioSelection(event.index)
             rememberListeningLanguage(event.index)
+            // Noble fork (25 Dec): a live channel remembers the sound track picked on it.
+            if (_playbackTimeline.value.isLive) {
+                val track = _uiState.value.audioTracks.firstOrNull { it.index == event.index }
+                val id = contentId
+                if (track != null && id != null) {
+                    com.nuvio.tv.core.live.LiveAudioMemory.save(context, id, track.language, track.name)
+                }
+            }
             selectAudioTrack(event.index)
             _uiState.update {
                 it.copy(

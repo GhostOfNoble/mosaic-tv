@@ -165,7 +165,10 @@ fun LiveScreen(
     /** Right from the menu before the channels had loaded: go into them as soon as they arrive. */
     var enterChannelsWhenLoaded by remember { mutableStateOf(false) }
 
-    fun tryFocus(requester: FocusRequester): Boolean = runCatching { requester.requestFocus() }.getOrDefault(false)
+    /** Noble fork (25 Dec TV test): full screen is up, so the hidden guide must not take focus (see enterFullScreen). */
+    val fullScreenUp = remember { booleanArrayOf(previewStripOpen) }
+    fun tryFocus(requester: FocusRequester): Boolean =
+        !fullScreenUp[0] && runCatching { requester.requestFocus() }.getOrDefault(false)
 
     /** Focus moved at once (true), or after scrolling to it on the next frames (false). */
     var focusedNow = false
@@ -213,7 +216,35 @@ fun LiveScreen(
     }
 
     // Noble fork: full screen is the preview zoomed out to fill the screen (no second tune-in), and back on Back.
-    val live = rememberLivePlayer(state.preview, onError = viewModel::onPreviewError)
+    val live = rememberLivePlayer(state.preview, onError = viewModel::onPreviewError, onReopenRecording = viewModel::reopenRecording)
+
+    /**
+     * Noble fork (25 Dec): Left/Right in a programme started from the beginning. Where the player can skip through the
+     * recording, it does (10 s back, 30 s on); where it can't (the provider sends it as one stream with no length),
+     * the recording reopens from a whole minute earlier or later, as the provider's catch-up only starts on minutes.
+     */
+    fun skipRecording(deltaMs: Long) {
+        val p = viewModel.uiState.value.preview as? LivePreview.Playing ?: return
+        val programme = p.recording ?: return
+        val player = live.player
+        val duration = player.duration
+        if (player.isCurrentMediaItemSeekable && duration > 0) {
+            val target = (player.currentPosition + deltaMs).coerceIn(0L, (duration - 1_000L).coerceAtLeast(0L))
+            android.util.Log.i("NobleLive", "Recording skip ${deltaMs / 1000}s (seek)")
+            runCatching { player.seekTo(target) }
+            return
+        }
+        val atSec = p.recordingOffsetSec + player.currentPosition / 1000
+        // Not past what has been shown live so far.
+        val latest = (System.currentTimeMillis() / 1000 - programme.start - 60).coerceAtLeast(0L)
+        val target = if (deltaMs < 0) {
+            ((atSec + deltaMs / 1000).coerceAtLeast(0L) / 60) * 60
+        } else {
+            (((atSec + deltaMs / 1000) + 59) / 60) * 60
+        }.coerceAtMost(latest)
+        android.util.Log.i("NobleLive", "Recording skip ${deltaMs / 1000}s (reopen at ${target / 60} min)")
+        if (target != p.recordingOffsetSec || deltaMs < 0) viewModel.reopenRecording(target)
+    }
     var fullScreen by remember { mutableStateOf(previewStripOpen) }
     val zoom = remember { androidx.compose.animation.core.Animatable(if (previewStripOpen) 1f else 0f) }
     var previewBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -239,11 +270,21 @@ fun LiveScreen(
         LiveChannels.onChannelStarted(channel)
         LiveChannels.countWatched(channel)
         fullScreen = true
+        fullScreenUp[0] = true
         bannerKey++
         scope.launch {
             withFrameNanos { }
             runCatching { fullScreenFocus.requestFocus() }
             zoom.animateTo(1f, zoomSpec)
+        }
+        // Noble fork (25 Dec TV test: keys dead after hold OK > From the start): the menu closing took focus with it,
+        // and the page then put it back on the guide hidden behind the picture. Full screen takes it back over the
+        // next frames, whatever else asked for it.
+        scope.launch {
+            repeat(12) {
+                withFrameNanos { }
+                if (fullScreen) runCatching { fullScreenFocus.requestFocus() }
+            }
         }
     }
 
@@ -334,6 +375,7 @@ fun LiveScreen(
     // Noble fork (noble.22 test): focus lands on the preview, so OK goes straight back to full screen.
     BackHandler(enabled = fullScreen) {
         fullScreen = false
+        fullScreenUp[0] = false
         scope.launch {
             zoom.animateTo(0f, zoomSpec)
             withFrameNanos { }
@@ -361,6 +403,7 @@ fun LiveScreen(
             .focusProperties {
                 onEnter = {
                     when {
+                        fullScreenUp[0] -> runCatching { fullScreenFocus.requestFocus() }
                         inGroups -> focusGroups()
                         focusChannels() -> Unit
                         else -> {
@@ -695,11 +738,13 @@ fun LiveScreen(
                     bannerKey++
                 },
                 stripInitiallyOpen = previewStripOpen,
+                onSkip = { skipRecording(it) },
                 onMenu = {
                     // The full player (subtitles, audio tracks...), as before.
                     val p = viewModel.uiState.value.preview as? LivePreview.Playing
                     if (p != null && onWatchStream != null) {
                         fullScreen = false
+                        fullScreenUp[0] = false
                         scope.launch { zoom.snapTo(0f) }
                         viewModel.onWatch(p.channel)
                         onWatchStream(p.channel, p.url, p.headers)
@@ -1566,13 +1611,27 @@ internal class LivePlayer(val player: ExoPlayer, val dataSource: DefaultHttpData
 }
 
 @Composable
-internal fun rememberLivePlayer(preview: LivePreview, onError: (wasPlaying: Boolean) -> Unit): LivePlayer {
+internal fun rememberLivePlayer(
+    preview: LivePreview,
+    onError: (wasPlaying: Boolean) -> Unit,
+    onReopenRecording: (atSec: Long) -> Unit = {}
+): LivePlayer {
     val context = LocalContext.current
     val latestOnError = androidx.compose.runtime.rememberUpdatedState(onError)
+    val latestReopen = androidx.compose.runtime.rememberUpdatedState(onReopenRecording)
+    val latestPreview = androidx.compose.runtime.rememberUpdatedState(preview)
+    /** Noble fork: reconnects of the recording playing, in a row (reset after a minute of good playing). */
+    val recordingRetries = remember { intArrayOf(0) }
+    /** The channel whose remembered sound track was put on already (once per channel start). */
+    val audioApplied = remember { arrayOf<String?>(null) }
     val live = remember {
         val dataSource = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+        // Noble fork (25 Dec): .ts read as the full player reads it (a wider search for its timestamps), so a
+        // recording's length can be worked out and it can be skipped through.
+        val extractors = androidx.media3.extractor.DefaultExtractorsFactory()
+            .setTsExtractorTimestampSearchBytes(1500 * androidx.media3.extractor.ts.TsExtractor.TS_PACKET_SIZE)
         val player = ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(dataSource))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource, extractors))
             .build()
             .apply {
                 volume = 1f
@@ -1593,6 +1652,31 @@ internal fun rememberLivePlayer(preview: LivePreview, onError: (wasPlaying: Bool
                 live.awake = player.playWhenReady && playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED
             }
 
+            // Noble fork (25 Dec): the channel starts on the sound track last picked on it.
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                val channelId = (latestPreview.value as? LivePreview.Playing)?.channel?.id ?: return
+                if (audioApplied[0] == channelId) return
+                val (language, name) = com.nuvio.tv.core.live.LiveAudioMemory.get(context, channelId) ?: return
+                val groups = tracks.groups.filter { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO }
+                if (groups.isEmpty()) return
+                audioApplied[0] = channelId
+                fun matches(f: androidx.media3.common.Format, byName: Boolean) =
+                    if (byName) name != null && f.label == name
+                    else language != null && f.language.equals(language, ignoreCase = true)
+                for (byName in listOf(true, false)) {
+                    for (group in groups) {
+                        for (i in 0 until group.length) {
+                            if (!matches(group.getTrackFormat(i), byName)) continue
+                            if (group.isTrackSelected(i)) return
+                            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                                .setOverrideForType(androidx.media3.common.TrackSelectionOverride(group.mediaTrackGroup, i))
+                                .build()
+                            return
+                        }
+                    }
+                }
+            }
+
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 live.awake = playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
             }
@@ -1605,6 +1689,14 @@ internal fun rememberLivePlayer(preview: LivePreview, onError: (wasPlaying: Bool
                         player.seekToDefaultPosition()
                         player.prepare()
                     }
+                    return
+                }
+                // Noble fork (25 Dec): a recording that fails part way reopens where it was (three times in a row).
+                val rec = latestPreview.value as? LivePreview.Playing
+                if (rec?.recording != null && playedThisLink[0] && recordingRetries[0] < 3) {
+                    recordingRetries[0]++
+                    android.util.Log.w("NobleLive", "Recording error: reopen ${recordingRetries[0]}")
+                    latestReopen.value(rec.recordingOffsetSec + player.currentPosition.coerceAtLeast(0L) / 1000)
                     return
                 }
                 latestOnError.value(playedThisLink[0])
@@ -1637,12 +1729,67 @@ internal fun rememberLivePlayer(preview: LivePreview, onError: (wasPlaying: Bool
             player.clearMediaItems()
         } else {
             playedThisLink[0] = false
+            if (playing.recording == null) recordingRetries[0] = 0
+            if (audioApplied[0] != playing.channel.id) audioApplied[0] = null
+            // A new channel: its own remembered track, and no override carried over from the last one.
+            if (audioApplied[0] == null) {
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO).build()
+            }
             live.dataSource.setDefaultRequestProperties(playing.headers)
             player.setMediaItem(MediaItem.fromUri(playing.url))
             player.prepare()
             player.playWhenReady = true
-            // A recording has an end and can be paused or skipped through: the live freeze watchdog isn't for it.
-            if (playing.recording != null) return@LaunchedEffect
+            if (playing.recording != null) {
+                // Noble fork (25 Dec TV test: a recording froze at 3 minutes and stayed frozen): its own watchdog. A
+                // pause is left alone, and so is the programme's end; stuck for LIVE_STALL_MS, it reopens where it
+                // was (three times in a row, then the usual error).
+                val programme = playing.recording
+                var lastPos = -1L
+                var stuckMs = 0L
+                var goodMs = 0L
+                while (true) {
+                    kotlinx.coroutines.delay(LIVE_WATCH_STEP_MS)
+                    if (!player.playWhenReady) { stuckMs = 0L; continue }
+                    val state = player.playbackState
+                    val pos = player.currentPosition
+                    val atSec = playing.recordingOffsetSec + pos / 1000
+                    val moving = state == Player.STATE_READY && player.isPlaying && pos != lastPos
+                    lastPos = pos
+                    if (moving) {
+                        stuckMs = 0L
+                        goodMs += LIVE_WATCH_STEP_MS
+                        if (goodMs >= 60_000L) recordingRetries[0] = 0
+                        continue
+                    }
+                    if (state == Player.STATE_IDLE) { stuckMs = 0L; continue }
+                    if (state == Player.STATE_ENDED && programme.start + atSec >= programme.end - 90) break
+                    goodMs = 0L
+                    stuckMs += LIVE_WATCH_STEP_MS
+                    if (stuckMs < LIVE_STALL_MS && state != Player.STATE_ENDED) continue
+                    stuckMs = 0L
+                    if (recordingRetries[0] >= 3) {
+                        android.util.Log.w("NobleLive", "Recording stall: 3 reopens failed, handing over")
+                        latestOnError.value(true)
+                        break
+                    }
+                    recordingRetries[0]++
+                    android.util.Log.w("NobleLive", "Recording stall (state=$state) at ${atSec}s: reopen ${recordingRetries[0]}")
+                    if (atSec - playing.recordingOffsetSec < 60) {
+                        // Still near where this link starts: the same link again, at the same point where it can.
+                        runCatching {
+                            player.setMediaItem(MediaItem.fromUri(playing.url))
+                            player.prepare()
+                            if (pos > 0 && player.isCurrentMediaItemSeekable) player.seekTo(pos)
+                            player.playWhenReady = true
+                        }
+                    } else {
+                        latestReopen.value(atSec)
+                        break
+                    }
+                }
+                return@LaunchedEffect
+            }
             // Noble fork (23 Dec, "reconnect when a live channel freezes"): a watchdog for this channel. The picture
             // stuck for LIVE_STALL_MS (buffering, or "playing" with the clock not moving, or the stream ended) means
             // the provider's connection dropped: reconnect to the same link. Three reconnects in a row without a
@@ -1736,6 +1883,8 @@ private fun LiveFullScreen(
     guideVersion: Int = 0,
     onPickGroup: (Int) -> Unit = {},
     onPickChannel: (LiveChannel) -> Unit = {},
+    /** In a programme started from the beginning: Left/Right skip (milliseconds, back when negative). */
+    onSkip: (Long) -> Unit = {},
     /** For the layout previews (tests): open with the strip showing. */
     stripInitiallyOpen: Boolean = false
 ) {
@@ -1885,13 +2034,7 @@ private fun LiveFullScreen(
                     // A programme from the beginning: Left/Right skip back and on. Live: nothing.
                     code == AndroidKeyEvent.KEYCODE_DPAD_LEFT || code == AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
                         if (recording) {
-                            val player = live.player
-                            val delta = if (code == AndroidKeyEvent.KEYCODE_DPAD_LEFT) -SkipBackMs else SkipOnMs
-                            val target = (player.currentPosition + delta).coerceAtLeast(0L)
-                            val duration = player.duration
-                            runCatching {
-                                player.seekTo(if (duration > 0) target.coerceAtMost(duration - 1_000L) else target)
-                            }
+                            onSkip(if (code == AndroidKeyEvent.KEYCODE_DPAD_LEFT) -SkipBackMs else SkipOnMs)
                             onOk()
                         }
                         true
