@@ -24,6 +24,7 @@ Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's 
 ## Next fix (nothing starts until Nabil says yes)
 - **Live channel stops mid-watch and won't restart** (Nabil 23 Dec 04:08, full screen on the Live screen): "This channel didn't start. OK tries it full screen"; OK shows a spinner, then the same message. Code facts: the message shows straight away on a player error, or after the freeze watchdog's 3 same-link reconnects (8 s each). OK calls LiveViewModel.previewChannel > resolve(), which asks the addon again and always takes the FIRST stream, so backup feeds are never tried on the Live screen. The text is the preview-failed string, even mid-watch. Fix: on failure or after the reconnects, try the channel's other streams before giving up; when it was already playing, say "the channel stopped, OK tries again". Provider or app cause not known yet; adb logcat "NobleLive" lines would show whether the watchdog fired. Also cover the hard-error case (provider cuts the stream): reconnect to the same link first, then try the backup feeds, and only then show the corrected message. S-M, must-have.
 - **Settings > Profiles > Avatars, then Back goes to Home instead of Profiles** (Nabil 23 Dec 04:02; reproduced again 25 Dec). Older bug, not new in noble.35 (ProfileSettingsContent and AvatarSettingsContent unchanged since 1 Dec). Cause NOT confirmed; guess: focus falls to the sidebar when the Profiles row disappears, and the sidebar's Back goes Home. Confirm with adb logcat. Fix: request focus inside Avatars when it opens, and make its Back go to Profiles. S.
+- **Back from Live's full player reloads the stream** (Nabil 25 Dec). Cause found in code: Live has two full screens. Zoom (OK on the channel already in the preview) enlarges the same player, and Back shrinks it with no reload. Full player (Menu key, or OK on a channel not in the preview) opens PlayerScreen: LiveViewModel.onWatch sets the preview to Idle, and on Back LiveScreen.onReturn calls startPreview, so the stream tunes in again. The channel-list overlay (LiveChannelOverlay.kt) only exists in the full player. Fix direction: keep live channels in Live's own zoomed full screen with the new channel list, so the player is never handed over (covered by the Branding thread's redesign). M.
 
 ## Later
 **Mum**
@@ -34,10 +35,11 @@ Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's 
 - Better profile avatars. M, nice-to-have.
 
 **Live TV**
-- Skipping back inside a programme restarted from the beginning (25 Dec: forward works; going back opens the channel list instead). How to navigate is undecided; one idea, not agreed: while a restarted programme plays, Left skips back and the channel list gets another way in. M.
+- Skipping back inside a programme restarted from the beginning (25 Dec: forward works; going back opens the channel list instead). Decided by Nabil 25 Dec: in a restarted programme Left skips back, and the channel list moves to another key there (proposed: Down). Normal live TV keeps Left for the list. Not approved to build yet. M.
 - Speed profile covering the Live screen, for the Fire Stick. S, must-have.
 - Channel number zapping; remember the audio track per channel; clean channel names; favourite channels row on Nabil's Home. S each, nice-to-have.
 - Live channels in Search. S-M, nice-to-have.
+- Wrong guide on some channels (e.g. Sky Sports Arena showing "First Dates", 25 Dec): not the app. The guide shows whatever the addon returns for that stream id (<addon>/guide/<id>), so the provider's guide data is matched to the wrong channel. Checking further means looking at the addon, which needs Nabil's OK.
 - Check with Nabil: do the 4K channels (TNT, Sky Sports) still buffer full screen? Last reported 30 Nov.
 
 **Safety**
