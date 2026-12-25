@@ -3,10 +3,10 @@
 The only list of what's planned, done and parked for Mosaic. It lives on the `main` branch and the Backlog thread looks after it.
 Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The detail behind older items is in [studio/BACKLOG-HISTORY.md](studio/BACKLOG-HISTORY.md).
 
-Latest release: **noble.38** (25 Dec 2026, includes 169faf7). TV test 25 Dec 15:34: From the start fixes passed; Fire Stick speed waits on his brother's feedback.
+Latest release: **noble.39** (25 Dec 2026 20:07, main 91a38c5). Waiting on Nabil's TV test.
 
 ## Waiting on Nabil
-1. **OK the real-app screenshots** before the next build starts.
+1. **Test noble.39 on the TV** (the items under "In noble.39").
 2. Fire Stick speed: feedback from his brother.
 
 Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
@@ -40,9 +40,9 @@ Approved 25 Dec ("make the change" 03:20, "Include them all" 03:21).
 - **Speed profile covering the Live screen, for the Fire Stick.** Done with hand-written profile rules (no long GitHub run needed). S. Waits on his brother's Fire Stick feedback.
 - **Remember the audio track per channel.** S. Not testable yet: no way to pick a track from Live full screen (see Next fix).
 
-## In the next build (whole list approved by Nabil 25 Dec 19:17; in progress)
-Live TV items: thread "Improve Live TV". Profile and wording items: Deployment and Testing. Nabil OKs the real-app screenshots before the build starts.
-- **Rewind, pause and go back to live on channels that keep recordings** (Nabil 25 Dec 15:34). L, must-have for him. **Design signed off 25 Dec 15:43 (v3 previews); in progress.**
+## In noble.39 (released 25 Dec 20:07; waiting on TV test)
+Whole list approved by Nabil 25 Dec 19:17.
+- **Rewind, pause and go back to live on channels that keep recordings** (Nabil 25 Dec 15:34). L, must-have for him. **Design signed off 25 Dec 15:43 (v3 previews).**
   - A scrubber: taps on Left/Right only move the marker; it loads once, about 1 second after the last tap, or at once on OK. Hold Right jumps to LIVE (OK there goes back to live); hold Left jumps to the programme's start. OK pauses. Up still opens the strip, Down still does nothing, Back closes one step at a time.
   - Nabil's changes 25 Dec 15:39: no separate "Back to live" or "Watch from the start" options; Options move into the Up strip as a top row (Up from the categories) with "Audio" (not "Sound track") and Favourite; no subtitles; Hold OK on the full-screen picture does nothing.
   - Nabil 15:41: the strip button is "Favourite" (singular: favourites this channel); with the Audio list open, only the focused row is gold and the Audio pill is frosted.
@@ -51,7 +51,7 @@ Live TV items: thread "Improve Live TV". Profile and wording items: Deployment a
   - Likely: his recordings can't be skipped inside the player (each skip reloads), so the scrubber jumps to the whole minute.
   - Guesses: how close to live a recording gets (likely a few minutes behind). Pause on channels with no recordings: short pauses carry on, long ones rejoin live.
 - **Audio track picker reachable from Live full screen** (25 Dec). Now the "Audio" item in the strip's top row (above). Today the only way in is the Menu key to the full player, and it's not known whether his Google TV Streamer remote has one. Size comes with the item above.
-- **Channel strip: channels further right show no programme or progress bar, and the strip shrinks** (Nabil 25 Dec 15:45; in progress). Cause confirmed in code: the guide only loads for rows visible in the Live screen's guide (loadGuideFor runs from that list's scroll); the strip never asks for its own channels, so tiles beyond those rows have no guide (not the EPG). Each tile draws its progress bar only when there's a programme, so the strip loses height. Fix: the strip loads the guide for the tiles it shows, and each tile always keeps the bar's space. S.
+- **Channel strip: channels further right show no programme or progress bar, and the strip shrinks** (Nabil 25 Dec 15:45). Cause confirmed in code: the guide only loads for rows visible in the Live screen's guide (loadGuideFor runs from that list's scroll); the strip never asks for its own channels, so tiles beyond those rows have no guide (not the EPG). Each tile draws its progress bar only when there's a programme, so the strip loses height. Fix: the strip loads the guide for the tiles it shows, and each tile always keeps the bar's space. S.
 - **Opening a profile can overwrite its synced settings and skip its collections** (Nabil, 25 Dec; seen on the Fire TV Stick 4K Plus). M overall, must-have. Reproduced off the TV with the app's real sync code and a fake account; existing profiles are affected too. Cause: a profile picked while the start-up sync is still running never gets its own sync (StartupSyncService drops the follow-up), and 1.5 s after the switch the TV uploads whatever settings it holds (ProfileSettingsSyncService).
   - a. Always run the follow-up sync for the picked profile. S, must-have.
   - b. Don't upload a profile's settings until its own download has succeeded this session; a switch alone doesn't count as a change. S, must-have.
@@ -60,19 +60,19 @@ Live TV items: thread "Improve Live TV". Profile and wording items: Deployment a
   - e. A collections download that finishes after a switch must not save into the new profile. S, nice-to-have. Seen in code, not reproduced.
   - A draft of a-c fixed all the replayed cases; it is not in the repo. Replay files: /mnt/project-files/profile-sync-fault/ (project files).
 - **Copying a profile leaves out home row order, hidden rows and renamed rows** (copyProfileSetup; stored separately in HomeCatalogSettingsSyncService). Confirmed in code. The app can only fix its own copy; the Copy settings button on Nuvio's website isn't ours. Separate from the item above. S-M, nice-to-have.
-- **Remove leftover Echo/Nuvio wording** (Nabil added it 25 Dec 19:15; in progress). S, nice-to-have.
+- **Remove leftover Echo/Nuvio wording** (Nabil added it 25 Dec 19:15). S, nice-to-have.
   - Update message (notif_update_text) says Mosaic. Licenses & Attribution: service lines say Mosaic; add a Mosaic entry with the source link (github.com/GhostOfNoble/mosaic-tv), credit to Nuvio Echo and NuvioTV (must stay) and GPL-3.0. No credit line on About (Nabil, 3 Dec).
   - Help text for seek previews, source switching and Auto quality, plus the avatar pack name and help, no longer say Echo. Built-in rows and player say Mosaic. Privacy Policy row makes clear it's Nuvio's policy. Check translated text files too. Keep "Nuvio" where it means the real Nuvio account or sync.
-  - Update check points at mosaic-tv (GITHUB_REPO in app/build.gradle.kts; vega-app appUpdateService.js, its Licenses link and tests). At build time, check the run number is 39.
+  - Update check points at mosaic-tv (GITHUB_REPO in app/build.gradle.kts; vega-app appUpdateService.js, its Licenses link and tests).
 
 ## Next fix (nothing starts until Nabil says yes)
 - Nothing waiting.
 
-**Make Mosaic independent of Nuvio Echo** (Nabil 25 Dec 17:24: Mosaic should stand apart from Echo on GitHub; thread "Make Mosaic independent of Nuvio Echo"). Items 1-4 DONE 25 Dec; in-app wording (item 5) in the next build. Nothing about leaving Echo waits on Nabil.
+**Make Mosaic independent of Nuvio Echo** (Nabil 25 Dec 17:24: Mosaic should stand apart from Echo on GitHub; thread "Make Mosaic independent of Nuvio Echo"). Items 1-4 DONE 25 Dec; in-app wording (item 5) in noble.39. Nothing about leaving Echo waits on Nabil.
 1-3. **DONE 25 Dec:** new README (PR 13), repo description and topics, practice detach, and the real detach (Nabil pressed it; checked 18:27: no longer a fork; all 36 releases, branches, build history and pull requests intact; last release run still 38).
 4. **DONE 25 Dec:** repo renamed to GhostOfNoble/mosaic-tv (updates and downloads work through both addresses, checked 19:10); Actions secrets all confirmed present. Never create a repo with the old name nuvio-echo-noble.
-5. Leftover wording: in the next build (above).
-6. Build number offset: looks unneeded. Confirm the next release build is 39.
+5. Leftover wording: released in noble.39, waiting on TV test.
+6. **DONE:** build number carried on (the release was run 39), so no offset is needed.
 
 ## Later
 **Mum**
@@ -89,7 +89,7 @@ Live TV items: thread "Improve Live TV". Profile and wording items: Deployment a
 - Check with Nabil: do the 4K channels (TNT, Sky Sports) still buffer full screen? Last reported 30 Nov.
 
 **Safety**
-- One live traffic check of a test build, to confirm the security audit. Costs one run. S, nice-to-have.
+- One live traffic check of a test build, to confirm the security audit. Costs one run. Needs his laptop. S, nice-to-have.
 
 **From official Nuvio (beta.5 to beta.9, seen 4 to 20 Dec).** Commit references are in the history file, under "From upstream". Already in Mosaic: Home returns focus to the last card in a row. Picks for noble.35 are listed above.
 - Details: fewer redraws (beta.9). S-M.
