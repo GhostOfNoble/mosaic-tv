@@ -3,39 +3,38 @@
 The only list of what's planned, done and parked for Mosaic. It lives on the `main` branch and the Backlog thread looks after it.
 Sizes: S / M / L. When an item ships, move it to "Shipped" as one line. The detail behind older items is in [studio/BACKLOG-HISTORY.md](studio/BACKLOG-HISTORY.md).
 
-Latest release: **noble.34** (5 Dec 2026), signed off on the TV 23 Dec. **noble.35** is next (built from 68ae210), waiting on the TV test.
+Latest release: **noble.35** (23 Dec 2026). TV test 23-25 Dec: everything tested passed; two items not seen yet (see below).
 
 ## Waiting on Nabil
-1. **Test noble.35 on the TV** (the items under "In noble.35, waiting on TV test").
-2. **Install Mosaic on Mum's Fire Stick.** The profiles work and opening at power-on wait for this.
+1. **Say yes to the next build** (the items under "Next fix"). Nothing else is waiting on him.
 
-## In noble.35, waiting on TV test
-- **Update bar reachable from Home:** Up from Home's first row, and from the profile icon, goes to Download when the bar is showing (regression from noble.27). S.
+Done 25 Dec: Mosaic installed and working on Mum's Fire Stick and his brother's Fire Stick.
+
+## In noble.35 (TV test 23-25 Dec)
+- **Update bar reachable from Home:** Up from Home's first row, and from the profile icon, goes to Download when the bar is showing (regression from noble.27). S. Not seen yet: no update to show (25 Dec). Check when the next release appears.
 - **CloudStream extensions turned off** (Nabil confirmed 23 Dec he doesn't use them): extension settings hidden, no extension loaded. See [the security audit](studio/SECURITY-AUDIT-2026-12-08.md). S.
 - **Dead source on resume:** when the chosen source fails to start, the next one is tried or the source list opens. S-M. Not tested (hard to reproduce); Nabil 23 Dec 03:59: assume fine for now, watch for it.
 - **Full-screen live TV:** no black strip down the right edge, and the profile picture no longer shows over the video (Nabil's photo, 23 Dec). S each. **PASSED on the TV 23 Dec 03:47.**
-- **No screensaver while live TV plays** on the Live screen (it already stayed off in the normal player). S.
-- **Live stream reconnects** when it freezes part-way. S-M.
+- **No screensaver while live TV plays** on the Live screen (it already stayed off in the normal player). S. **PASSED 25 Dec.**
+- **Live stream reconnects** when it freezes part-way. S-M. Not seen yet: no freeze so far (25 Dec).
 - **Back from the player** lands on the Episodes list. **PASSED on the TV 23 Dec 04:01** (from Resume, Continue Watching and the Episodes list).
 - **From official Nuvio** (Nabil's yes, 23 Dec): TrueHD crash fixed on the Fire Stick (ceb66b369), steadier seeking (23cca335e), outro times past the end ignored (7154bd05f), bad auto-play filter no longer crashes (b7c9c8b84), profile switch race (c985ced69).
-- **Design pieces approved 23 Dec:** readable Settings (bigger descriptions, labels at least 12 sp, shorter Mum mode texts, one-line add-on info); Mosaic letter profile pictures; gold Watchlist bookmark on Home posters; gold stars on big calendar days.
+- **Design pieces approved 23 Dec:** readable Settings (bigger descriptions, labels at least 12 sp, shorter Mum mode texts, one-line add-on info); Mosaic letter profile pictures; gold Watchlist bookmark on Home posters; gold stars on big calendar days. **PASSED 25 Dec.**
 
 ## Next fix (nothing starts until Nabil says yes)
 - **Live channel stops mid-watch and won't restart** (Nabil 23 Dec 04:08, full screen on the Live screen): "This channel didn't start. OK tries it full screen"; OK shows a spinner, then the same message. Code facts: the message shows straight away on a player error, or after the freeze watchdog's 3 same-link reconnects (8 s each). OK calls LiveViewModel.previewChannel > resolve(), which asks the addon again and always takes the FIRST stream, so backup feeds are never tried on the Live screen. The text is the preview-failed string, even mid-watch. Fix: on failure or after the reconnects, try the channel's other streams before giving up; when it was already playing, say "the channel stopped, OK tries again". Provider or app cause not known yet; adb logcat "NobleLive" lines would show whether the watchdog fired. Also cover the hard-error case (provider cuts the stream): reconnect to the same link first, then try the backup feeds, and only then show the corrected message. S-M, must-have.
-- **Settings > Profiles > Avatars, then Back goes to Home instead of Profiles** (Nabil 23 Dec 04:02). Older bug, not new in noble.35 (ProfileSettingsContent and AvatarSettingsContent unchanged since 1 Dec). Cause NOT confirmed; guess: focus falls to the sidebar when the Profiles row disappears, and the sidebar's Back goes Home. Confirm with adb logcat. Fix: request focus inside Avatars when it opens, and make its Back go to Profiles. S.
-- **"Letter" tile first in the Edit Profile picture grid** (ProfileSelectionScreen / AvatarPickerGrid). It shows the profile's own Mosaic letter picture; OK on it clears the chosen picture so the letter shows. Today the only way is pressing OK again on the ticked picture, which nobody would find (Nabil couldn't see his letter picture, 23 Dec). Option: new profiles default to the letter in Mosaic (also S). S, nice-to-have.
+- **Settings > Profiles > Avatars, then Back goes to Home instead of Profiles** (Nabil 23 Dec 04:02; reproduced again 25 Dec). Older bug, not new in noble.35 (ProfileSettingsContent and AvatarSettingsContent unchanged since 1 Dec). Cause NOT confirmed; guess: focus falls to the sidebar when the Profiles row disappears, and the sidebar's Back goes Home. Confirm with adb logcat. Fix: request focus inside Avatars when it opens, and make its Back go to Profiles. S.
 
 ## Later
 **Mum**
 - A simple way into Live TV in Mum mode. Design first. M.
-- Opening Mosaic when the Fire Stick turns on: the switch exists; needs testing on her stick. S.
 
 **Look and feel**
 - Readability: clearer button hints in Customise (the rest is in noble.35). S, nice-to-have.
 - Better profile avatars. M, nice-to-have.
 
 **Live TV**
-- Skipping back and forward inside a programme restarted from the beginning. M.
+- Skipping back inside a programme restarted from the beginning (25 Dec: forward works; going back opens the channel list instead). How to navigate is undecided; one idea, not agreed: while a restarted programme plays, Left skips back and the channel list gets another way in. M.
 - Speed profile covering the Live screen, for the Fire Stick. S, must-have.
 - Channel number zapping; remember the audio track per channel; clean channel names; favourite channels row on Nabil's Home. S each, nice-to-have.
 - Live channels in Search. S-M, nice-to-have.
@@ -68,9 +67,11 @@ Latest release: **noble.34** (5 Dec 2026), signed off on the TV 23 Dec. **noble.
 - Not for us: VPN, Stalker logins, translations.
 
 ## Parked
-- **Profiles review**, until the Fire Stick test. Picks: hold Back in Mum mode opens Settings with the profile icon at the top; Mum sees only Mum-mode profiles, bigger; the launcher icon follows the start-up profile; each profile keeps its own theme. Also: Who's watching in the Mosaic look, Mum mode saved with her profile, and the wrong "no profile switching" text. M. [Proposal](https://claude.ai/artifact/7qRbiPehihht9gpBshSbH5), preview branch `claude/project-thread-lfb05u`.
+- **Profiles review**: the Fire Stick test it waited on is done (25 Dec), so it can be picked up when Nabil asks. Picks: hold Back in Mum mode opens Settings with the profile icon at the top; Mum sees only Mum-mode profiles, bigger; the launcher icon follows the start-up profile; each profile keeps its own theme. Also: Who's watching in the Mosaic look, Mum mode saved with her profile, and the wrong "no profile switching" text. M. [Proposal](https://claude.ai/artifact/7qRbiPehihht9gpBshSbH5), preview branch `claude/project-thread-lfb05u`.
 - ClearKey streams (beta.5): no use for them.
 - Outside this app: Favourites tile and a photo for Mum's profile.
+- Mosaic opening when Mum's Fire Stick turns on: Nabil doesn't want it (25 Dec). Dropped.
+- "Letter" tile in the profile picture grid: Nabil likes the letter picture as it is (25 Dec). Dropped.
 
 ## Shipped
 Details of each build are in the [GitHub Releases](https://github.com/GhostOfNoble/nuvio-echo-noble/releases) and the history file.
