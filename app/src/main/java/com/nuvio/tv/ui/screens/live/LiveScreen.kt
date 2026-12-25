@@ -1978,7 +1978,7 @@ private fun LiveFullScreen(
                 selectedGroup = stripGroup,
                 index = stripIndex,
                 onCategories = stripOnCategories,
-                playingId = (preview as? LivePreview.Playing)?.channel?.id ?: (preview as? LivePreview.Tuning)?.channel?.id,
+                playingId = channel?.id,
                 current = channel,
                 guideVersion = guideVersion,
                 modifier = Modifier.align(Alignment.BottomCenter)
