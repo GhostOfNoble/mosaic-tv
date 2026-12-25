@@ -1218,7 +1218,9 @@ fun PlayerRuntimeController.onEvent(event: PlayerEvent) {
                 }
             } else {
                 _exoPlayer?.let { player ->
-                    if (player.isPlaying) {
+                    // From official Nuvio (69e2d5739): pause pressed while the video is still loading counts too.
+                    val bufferingWithPlayIntent = player.playbackState == Player.STATE_BUFFERING && player.playWhenReady
+                    if (player.isPlaying || bufferingWithPlayIntent) {
                         userPausedManually = true
                         player.pause()
                         schedulePauseOverlay()
@@ -1852,6 +1854,22 @@ fun PlayerRuntimeController.onEvent(event: PlayerEvent) {
                 message = "requestedByUser=true"
             )
             switchInternalPlayerEngineManually()
+        }
+        PlayerEvent.OnPlayWithoutAudio -> {
+            _uiState.update {
+                it.copy(
+                    canPlayWithoutAudio = false,
+                    error = null,
+                    isBuffering = true,
+                    showLoadingOverlay = true,
+                    showPauseOverlay = false
+                )
+            }
+            pendingAudioPcmFallbackRebuild = true
+            audioDisabledForcedStreamUrls.add(currentStreamUrl)
+            retryCurrentStreamWithAudioDisabled(
+                _exoPlayer?.currentPosition ?: _playbackTimeline.value.currentPosition
+            )
         }
         PlayerEvent.OnSwitchToMpvPlayer -> {
             logSwitchTrace(

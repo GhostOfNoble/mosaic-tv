@@ -35,7 +35,23 @@ internal object PlayerPlaybackNetworking {
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
+            .addInterceptor(::retryWithFallbackUserAgentOnRejection)
             .build()
+    }
+
+    // From official Nuvio (64bd09ada): some stream hosts refuse a browser User-Agent with 403 or 428; ask once more
+    // as a plain player before giving up.
+    private const val FALLBACK_USER_AGENT = "NuvioPlayer/1.0"
+    private val UA_REJECTION_CODES = setOf(428, 403)
+
+    internal fun retryWithFallbackUserAgentOnRejection(chain: okhttp3.Interceptor.Chain): okhttp3.Response {
+        val request = chain.request()
+        val response = chain.proceed(request)
+        val userAgent = request.header("User-Agent")
+        val looksLikeBrowser = userAgent?.startsWith("Mozilla/", ignoreCase = true) == true
+        if (response.code !in UA_REJECTION_CODES || !looksLikeBrowser) return response
+        response.close()
+        return chain.proceed(request.newBuilder().header("User-Agent", FALLBACK_USER_AGENT).build())
     }
 
     fun createHttpClient(

@@ -103,18 +103,31 @@ internal fun AvatarSettingsContent(
 
     fun focusAdd() {
         scope.launch {
-            repeat(2) { withFrameNanos { } }
-            runCatching { addFocus.requestFocus() }
+            // Noble fork (Back went Home from Avatars): the Profiles row that had focus disappears as this opens, and
+            // if focus wasn't taken here it fell outside Settings, where Back leaves for Home. Keep trying for about
+            // a second, until the first button has it.
+            repeat(30) {
+                withFrameNanos { }
+                if (runCatching { addFocus.requestFocus() }.getOrDefault(false)) return@launch
+            }
         }
     }
 
     BackHandler { onBack() }
+    val dialogOpen = showAddDialog || showImportDialog || exported != null || pendingRemoval != null
     LaunchedEffect(Unit) { focusAdd() }
 
     // Scrolls as one page, so the catalog gets its full height below Your avatars instead of a sliver.
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // Back is taken here first while focus is anywhere in Avatars, so it always returns to Profiles.
+            .onPreviewKeyEvent { event ->
+                val native = event.nativeKeyEvent
+                if (native.keyCode != android.view.KeyEvent.KEYCODE_BACK || dialogOpen) return@onPreviewKeyEvent false
+                if (native.action == android.view.KeyEvent.ACTION_UP) onBack()
+                true
+            }
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
     ) {

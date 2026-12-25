@@ -849,8 +849,8 @@ private fun PlayerScreenContent(
                         code == KeyEvent.KEYCODE_LAST_CHANNEL
                     if (nothingElseOpen || alwaysZaps) {
                         val target = when (code) {
-                            KeyEvent.KEYCODE_DPAD_UP -> com.nuvio.tv.core.live.LiveChannels.neighbour(liveChannelId, -1)
-                            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_UP ->
+                            // Noble fork (25 Dec): Up and Down no longer change channel (the remote's channel buttons do).
+                            KeyEvent.KEYCODE_CHANNEL_UP ->
                                 com.nuvio.tv.core.live.LiveChannels.neighbour(liveChannelId, 1)
                             KeyEvent.KEYCODE_CHANNEL_DOWN -> com.nuvio.tv.core.live.LiveChannels.neighbour(liveChannelId, -1)
                             KeyEvent.KEYCODE_LAST_CHANNEL -> com.nuvio.tv.core.live.LiveChannels.previousChannel()
@@ -1446,6 +1446,8 @@ private fun PlayerScreenContent(
         if (uiState.error != null) {
             ErrorOverlay(
                 message = uiState.error!!,
+                showPlayWithoutAudioAction = uiState.canPlayWithoutAudio,
+                onPlayWithoutAudio = { viewModel.onEvent(PlayerEvent.OnPlayWithoutAudio) },
                 showSwitchToMpvAction = uiState.showSwitchToMpvErrorAction &&
                     uiState.internalPlayerEngine != InternalPlayerEngine.MVP_PLAYER,
                 onSwitchToMpv = { viewModel.onEvent(PlayerEvent.OnSwitchToMpvPlayer) },
@@ -3963,6 +3965,8 @@ private fun LoadingIssueReportAction(
 @Composable
 private fun ErrorOverlay(
     message: String,
+    showPlayWithoutAudioAction: Boolean = false,
+    onPlayWithoutAudio: (() -> Unit)? = null,
     showSwitchToMpvAction: Boolean = false,
     onSwitchToMpv: (() -> Unit)? = null,
     showReportAction: Boolean,
@@ -3978,7 +3982,12 @@ private fun ErrorOverlay(
     val reportFocusRequester = remember { FocusRequester() }
     val mpvFocusRequester = remember { FocusRequester() }
     val onSwitchMpvAction = onSwitchToMpv.takeIf { showSwitchToMpvAction }
+    // Ported from NuvioTV (PR #5052): the audio's DRM failed; the picture alone can still play.
+    val playWithoutAudioFocusRequester = remember { FocusRequester() }
+    val onPlayWithoutAudioAction = onPlayWithoutAudio.takeIf { showPlayWithoutAudioAction }
+    var playWithoutAudioFocused by remember(onPlayWithoutAudioAction != null) { mutableStateOf(false) }
     val targetFocusRequester = when {
+        onPlayWithoutAudioAction != null -> playWithoutAudioFocusRequester
         onChooseSource != null -> sourceFocusRequester
         onSwitchMpvAction != null -> mpvFocusRequester
         else -> exitFocusRequester
@@ -3989,7 +3998,7 @@ private fun ErrorOverlay(
     var reportFocused by remember(onSwitchMpvAction != null) { mutableStateOf(false) }
     var exitFocused by remember(onSwitchMpvAction != null) { mutableStateOf(false) }
     var sourceFocused by remember { mutableStateOf(false) }
-    val hasOverlayFocus = mpvFocused || reportFocused || exitFocused || sourceFocused
+    val hasOverlayFocus = mpvFocused || reportFocused || exitFocused || sourceFocused || playWithoutAudioFocused
 
     LaunchedEffect(targetButtonPlaced, onSwitchMpvAction != null) {
         if (!targetButtonPlaced) return@LaunchedEffect
@@ -4063,6 +4072,17 @@ private fun ErrorOverlay(
                 horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (onPlayWithoutAudioAction != null) {
+                    PlayerOverlayButton(
+                        text = stringResource(R.string.player_play_without_audio),
+                        onClick = onPlayWithoutAudioAction,
+                        primary = true,
+                        modifier = Modifier
+                            .focusRequester(playWithoutAudioFocusRequester)
+                            .onPlaced { targetButtonPlaced = true }
+                            .onFocusChanged { playWithoutAudioFocused = it.isFocused }
+                    )
+                }
                 if (onChooseSource != null) {
                     PlayerOverlayButton(
                         text = stringResource(R.string.noble_choose_another_source),

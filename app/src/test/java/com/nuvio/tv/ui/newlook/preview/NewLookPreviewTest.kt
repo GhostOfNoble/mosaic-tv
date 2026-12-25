@@ -650,15 +650,15 @@ class NewLookPreviewTest {
         settle(300)
         key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 1500)
         shot("60-live-opens-on-last-channel")
-        // Groups are the addon's own rows, in its order (no app-made categories for now).
-        key(KeyEvent.KEYCODE_DPAD_LEFT, settleMs = 900)
-        shot("61-live-left-to-groups")
-        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 600)
+        // The categories are a row of pills over the guide (25 Dec redesign): Back from the guide goes up to them.
+        key(KeyEvent.KEYCODE_BACK, settleMs = 900)
+        shot("61-live-back-to-categories")
+        key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 600)
         settle(1500)
         shot("62-live-premier-league")
-        repeat(6) { key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 400) }
+        repeat(6) { key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 400) }
         settle(1500)
-        key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 1200)
+        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 1200)
         shot("63-live-4k-sports")
         // Moving through time: Right goes on a programme at a time; the two hours move along with it.
         key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 700)
@@ -677,18 +677,31 @@ class NewLookPreviewTest {
         shot("67-live-back-to-now")
         key(KeyEvent.KEYCODE_BACK, settleMs = 900)
         shot("64-live-back-to-groups")
-        // Up from the top of the guide reaches the preview; OK there goes full screen.
-        key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 900)
-        repeat(4) { key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 400) }
+        // Up from the categories reaches the preview; OK there goes full screen.
+        key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 600)
         settle(600)
         shot("68-live-preview-focused")
-        // OK: the preview grows to fill the screen (here there's no stream, so no picture); Back shrinks it back.
+        // OK: the preview grows to fill the screen (here there's no stream, so no picture).
         key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 1500)
         shot("69-live-full-screen")
+        // Down does nothing; Up opens the channel strip on the channel playing; Right moves along it.
+        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 500)
+        key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 900)
+        key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 700)
+        shot("69c-live-channel-strip")
+        // Up again: the categories (Right picks the next one; Down comes back to its channels).
+        key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 600)
+        key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 1500)
+        shot("69d-live-strip-categories")
+        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 600)
+        shot("69e-live-strip-next-category-channels")
+        // Back closes the strip; Back again shrinks the picture back into the Live screen.
+        key(KeyEvent.KEYCODE_BACK, settleMs = 700)
         key(KeyEvent.KEYCODE_BACK, settleMs = 1200)
         shot("69b-live-back-from-full-screen")
         // Noble fork (Customise everywhere): hold OK on a channel: Hide; on the next: Move it down; on a group: Move.
         com.nuvio.tv.core.noble.Customise.init(context)
+        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 900)
         key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 900)
         holdOkKey()
         shot("99a-live-channel-hold-menu")
@@ -702,16 +715,21 @@ class NewLookPreviewTest {
         key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 900)
         shot("99c-live-channel-moving")
         key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 600)
-        key(KeyEvent.KEYCODE_DPAD_LEFT, settleMs = 900)
+        key(KeyEvent.KEYCODE_BACK, settleMs = 900)
         holdOkKey()
         runCatching { rule.onNodeWithText("Move").performClick() }.onFailure { println("CUSTOMISE group move: $it") }
         settle(600)
-        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 900)
+        key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 900)
         shot("99d-live-group-moving")
         key(KeyEvent.KEYCODE_DPAD_CENTER, settleMs = 600)
         key(KeyEvent.KEYCODE_BACK, settleMs = 900)
         shot("99e-live-done")
     }
+
+    /** A UK channel's real logo, from the open tv-logos set (the channel's name shows where there isn't one). */
+    private fun tvLogo(name: String): String =
+        "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/united-kingdom/" +
+            name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-') + "-uk.png"
 
     /** Holds OK on whatever has focus, as the remote does: OK down, OK repeating (a long press), then OK up. */
     private fun holdOkKey() {
@@ -825,7 +843,7 @@ class NewLookPreviewTest {
             val items = names[group].orEmpty().mapIndexed { i, n ->
                 MetaPreview(
                     id = channelId(group, i), type = ContentType.TV, name = n, poster = null, posterShape = PosterShape.LANDSCAPE,
-                    background = null, logo = null, description = null, releaseInfo = null, imdbRating = null, genres = emptyList()
+                    background = null, logo = tvLogo(n), description = null, releaseInfo = null, imdbRating = null, genres = emptyList()
                 )
             }
             kotlinx.coroutines.flow.flowOf(
@@ -859,20 +877,20 @@ class NewLookPreviewTest {
         settle(300)
         key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 1500)
         shot("80-live-categories-opens-on-sky-sports")
-        key(KeyEvent.KEYCODE_DPAD_LEFT, settleMs = 900)
+        key(KeyEvent.KEYCODE_BACK, settleMs = 900)
         shot("81-live-categories-list")
-        // Up to Football: the leagues are headings inside it.
-        key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 600)
+        // Left to Football: the leagues are headings inside it.
+        key(KeyEvent.KEYCODE_DPAD_LEFT, settleMs = 600)
         settle(1500)
         shot("82-live-football-leagues-as-headings")
-        // Down past Sports channels and 4K to UK TV.
-        repeat(4) { key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 400) }
+        // Right past Sports channels and 4K to UK TV.
+        repeat(4) { key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 400) }
         settle(1500)
         shot("83-live-uk-tv")
         // Back to Sports channels, into the guide on Sky Sports Premier League (playing in the preview).
-        repeat(3) { key(KeyEvent.KEYCODE_DPAD_UP, settleMs = 400) }
+        repeat(3) { key(KeyEvent.KEYCODE_DPAD_LEFT, settleMs = 400) }
         settle(1500)
-        key(KeyEvent.KEYCODE_DPAD_RIGHT, settleMs = 1200)
+        key(KeyEvent.KEYCODE_DPAD_DOWN, settleMs = 1200)
         // The programme on Sky Sports Premier League started 41 minutes ago and the provider keeps it: a rewind mark in
         // the guide and "Hold OK · Watch from the start" in the panel. OK alone plays live.
         shot("84-live-rewind-mark-and-hold-ok-hint")
