@@ -98,6 +98,16 @@ Whole list approved by Nabil 25 Dec 19:17.
 - Design choices: library statuses (beta.7), "in your library" badge (beta.6), Calendar month view and badges (beta.5). M each.
 - Newer torrent engine (beta.7); stream cards use the theme's focus ring (beta.9); MDBList keeps progress when paused (beta.8). S each.
 
+**From official Nuvio (beta.10, out 24 Dec, seen 27 Dec).** None copied yet; they wait on Nabil's yes. Only the MKV frame rate one applies to our code unchanged; the rest need fitting by hand.
+- Playback that hangs with a full buffer restarts itself at the same spot (de22ff8). We only handle a stuck download today. S.
+- The next episode card shows after the credits when a little video follows them (71d9ab8). S.
+- The chosen subtitle stays on when the player restarts itself (e0d811f). S.
+- No flicker when opening and leaving Details and collection folders (0512fdd, 2b72db2). Check first whether Mosaic flickers. S-M.
+- Interlaced video plays at 50/60 Hz when frame rate matching is on, and the MKV frame rate is passed to the decoder (bfed4b4, a70dfb6, 311e6e1). Our Live TV player doesn't use frame rate matching. M.
+- Continue Watching: a newer next episode wins over an older half-watched one (eb3a090). Our code there differs a lot. M.
+- Removed or replaced add-on scrapers are tidied up and stay off (4c0363e, c3ebc17). Goes with the beta.9 one above. S.
+- Needs newer Nuvio code: exact Next Up air times (9093a06), only missing episodes sent when a whole show is marked watched (a8ee766), Trakt list and activity savings (401ed01, c7d91b3), opening and ending chapters matched by name (a71cf5c), launch screen release (89ce086).
+
 **Waiting on a possible project to move Mosaic onto newer Nuvio code (L, not agreed).** These are written against Nuvio 1.2 code that Mosaic (Echo base) doesn't have (Nabil, 23 Dec):
 - Faster start (6c1b2c35a) and the launch animation on its own surface (beta.7, with the beta.8 fallback).
 - Profile switching and deleting fixes (8e4072d09, 4b8e1af2f).
